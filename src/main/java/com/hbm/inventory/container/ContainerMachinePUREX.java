@@ -1,9 +1,12 @@
 package com.hbm.inventory.container;
 
+import com.hbm.inventory.SlotBattery;
 import com.hbm.inventory.SlotMachineOutput;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.machine.ItemMachineUpgrade;
-import api.hbm.energy.IBatteryItem;
 import com.hbm.tileentity.machine.TileEntityMachinePUREX;
+
+import api.hbm.energy.IBatteryItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -19,22 +22,22 @@ public class ContainerMachinePUREX extends Container {
         this.purex = te;
 
         // Battery (0)
-        this.addSlotToContainer(new SlotItemHandler(te.inventory, 0, 152, 81));
+        this.addSlotToContainer(new SlotBattery(te.inventory, 0, 152, 81));
         // Schematic / Reserved (1)
         this.addSlotToContainer(new SlotItemHandler(te.inventory, 1, 35, 126));
         // Upgrades (2-3)
-        this.addSlotToContainer(new SlotItemHandler(te.inventory, 2, 152, 108));
-        this.addSlotToContainer(new SlotItemHandler(te.inventory, 3, 152, 126));
+        this.addSlotToContainer(new SlotUpgrade(te.inventory, 2, 152, 108));
+        this.addSlotToContainer(new SlotUpgrade(te.inventory, 3, 152, 126));
 
         // Solid Input (4-6)
         for (int i = 0; i < 3; i++) {
             this.addSlotToContainer(new SlotItemHandler(te.inventory, 4 + i, 8 + i * 18, 90));
         }
 
-                // Выходные слоты (7-12): 2 столбца (x = 80, 98) и 3 ряда (y = 36, 54, 72)
+        // Output slots (7-12): 2 columns (x = 80, 98) x 3 rows (y = 36, 54, 72)
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 2; j++) {
-                this.addSlotToContainer(new SlotItemHandler(te.inventory, 7 + i * 2 + j, 80 + j * 18, 36 + i * 18));
+                this.addSlotToContainer(new SlotMachineOutput(te.inventory, 7 + i * 2 + j, 80 + j * 18, 36 + i * 18));
             }
         }
 
@@ -65,11 +68,15 @@ public class ContainerMachinePUREX extends Container {
                 }
             } else {
                 if (copy.getItem() instanceof IBatteryItem) {
-                    if (!this.mergeItemStack(stack, 0, 1, false)) return ItemStack.EMPTY;
+                    if (!this.mergeItemStack(stack, 0, 1, false)) {
+                        return ItemStack.EMPTY;
+                    }
                 } else if (copy.getItem() instanceof ItemMachineUpgrade) {
-                    if (!this.mergeItemStack(stack, 2, 4, false)) return ItemStack.EMPTY;
-                } else {
-                    if (!this.mergeItemStack(stack, 4, 7, false)) return ItemStack.EMPTY;
+                    if (!this.mergeItemStack(stack, 2, 4, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (!this.mergeItemStack(stack, 4, 7, false)) {
+                    return ItemStack.EMPTY;
                 }
             }
 
@@ -77,6 +84,10 @@ public class ContainerMachinePUREX extends Container {
                 slot.putStack(ItemStack.EMPTY);
             } else {
                 slot.onSlotChanged();
+            }
+
+            if (stack.getCount() == copy.getCount()) {
+                return ItemStack.EMPTY;
             }
         }
 

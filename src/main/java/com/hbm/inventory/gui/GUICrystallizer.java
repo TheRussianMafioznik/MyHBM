@@ -2,28 +2,32 @@ package com.hbm.inventory.gui;
 
 import java.io.IOException;
 
-import com.hbm.handler.threading.PacketThreading;
-import com.hbm.packet.NBTControlPacket;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.nbt.NBTTagCompound;
-import org.lwjgl.opengl.GL11;
-
 import com.hbm.forgefluid.FFUtils;
-import com.hbm.forgefluid.ModForgeFluids;
+import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.container.ContainerCrystallizer;
 import com.hbm.lib.RefStrings;
+import com.hbm.packet.NBTControlPacket;
 import com.hbm.tileentity.machine.TileEntityMachineCrystallizer;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 
 public class GUICrystallizer extends GuiInfoContainer {
 
-	public static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/processing/gui_crystallizer_alt.png");
-	private TileEntityMachineCrystallizer acidomatic;
+	public static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/processing/gui_crystallizer_alt.png");
+	private static final String[] UPGRADE_INFO = new String[] {
+			"Acceptable upgrades:",
+			" -Speed (stacks to level 3)",
+			" -Effectiveness (stacks to level 3)",
+			" -Overdrive (stacks to level 3)"
+	};
+
+	private final TileEntityMachineCrystallizer acidomatic;
 
 	public GUICrystallizer(InventoryPlayer invPlayer, TileEntityMachineCrystallizer acidomatic) {
 		super(new ContainerCrystallizer(invPlayer, acidomatic));
@@ -34,16 +38,16 @@ public class GUICrystallizer extends GuiInfoContainer {
 	}
 
 	@Override
-    protected void mouseClicked(int x, int y, int i) throws IOException {
-        super.mouseClicked(x, y, i);
+	protected void mouseClicked(int x, int y, int i) throws IOException {
+		super.mouseClicked(x, y, i);
 
-        if(guiLeft + 5 <= x && guiLeft + 5 + 10 > x && guiTop + 48 < y && guiTop + 48 + 10 >= y) {
-            mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1F));
-            NBTTagCompound data = new NBTTagCompound();
-            data.setBoolean("dump", true);
-            PacketThreading.createSendToServerThreadedPacket(new NBTControlPacket(data, acidomatic.getPos()));
-        }
-    }
+		if (i == 0 && isPointInRegion(5, 48, 10, 10, x, y)) {
+			mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1F));
+			NBTTagCompound data = new NBTTagCompound();
+			data.setBoolean("dump", true);
+			PacketThreading.createSendToServerThreadedPacket(new NBTControlPacket(data, acidomatic.getPos()));
+		}
+	}
 
 	@Override
 	protected void drawGuiContainerForegroundLayer(int i, int j) {
@@ -52,17 +56,13 @@ public class GUICrystallizer extends GuiInfoContainer {
 		this.fontRenderer.drawString(name, this.xSize / 2 - this.fontRenderer.getStringWidth(name) / 2, 6, 4210752);
 		this.fontRenderer.drawString(I18n.format("container.inventory"), 8, this.ySize - 96 + 2, 4210752);
 	}
-	
+
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
 		super.drawScreen(mouseX, mouseY, partialTicks);
 		this.drawElectricityInfo(this, mouseX, mouseY, guiLeft + 152, guiTop + 17, 16, 52, acidomatic.power, TileEntityMachineCrystallizer.maxPower);
 		FFUtils.renderTankInfo(this, mouseX, mouseY, guiLeft + 35, guiTop + 17, 16, 70, acidomatic.tank);
-		String[] text = new String[] { "Acceptable upgrades:",
-				" -Speed (stacks to level 3)",
-				" -Effectiveness (stacks to level 3)",
-				" -Overdrive (stacks to level 3)"};
-		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 117, guiTop + 22, 8, 8, guiLeft + 200, guiTop + 45, text);
+		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 117, guiTop + 22, 8, 8, guiLeft + 200, guiTop + 45, UPGRADE_INFO);
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 5, guiTop + 48, 10, 10, mouseX, mouseY, new String[] { I18n.format("hbm.button.void_contents") });
 		super.renderHoveredToolTip(mouseX, mouseY);
 	}
@@ -70,11 +70,11 @@ public class GUICrystallizer extends GuiInfoContainer {
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float p_146976_1_, int p_146976_2_, int p_146976_3_) {
 		super.drawDefaultBackground();
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+		GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+		this.mc.getTextureManager().bindTexture(texture);
 		drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
-		
-		int i = (int)acidomatic.getPowerScaled(52);
+
+		int i = (int) acidomatic.getPowerScaled(52);
 		drawTexturedModalRect(guiLeft + 152, guiTop + 70 - i, 176, 64 - i, 16, i);
 
 		int j = acidomatic.getProgressScaled(28);

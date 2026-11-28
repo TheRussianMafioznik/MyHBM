@@ -1,29 +1,57 @@
 package com.hbm.inventory.control_panel.controls;
 
-import com.hbm.inventory.control_panel.*;
-import com.hbm.inventory.control_panel.nodes.*;
-import com.hbm.main.ClientProxy;
-import com.hbm.main.ResourceManager;
-import com.hbm.render.amlfrom1710.IModelCustom;
-import com.hbm.render.amlfrom1710.Tessellator;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.util.vector.Matrix4f;
-import org.lwjgl.util.vector.Vector3f;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.lwjgl.opengl.GL11;
+
+import com.hbm.inventory.control_panel.Control;
+import com.hbm.inventory.control_panel.ControlEvent;
+import com.hbm.inventory.control_panel.ControlPanel;
+import com.hbm.inventory.control_panel.DataValue;
+import com.hbm.inventory.control_panel.DataValueFloat;
+import com.hbm.inventory.control_panel.nodes.NodeConditional;
+import com.hbm.inventory.control_panel.nodes.NodeGetVar;
+import com.hbm.inventory.control_panel.nodes.NodeInput;
+import com.hbm.inventory.control_panel.nodes.NodeMath;
+import com.hbm.inventory.control_panel.nodes.NodeSetVar;
+import com.hbm.inventory.control_panel.NodeSystem;
+
+import com.hbm.main.ResourceManager;
+import com.hbm.render.amlfrom1710.IModelCustom;
+import com.hbm.render.amlfrom1710.Tessellator;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
 public class KnobControl extends Control {
+
+    private static final float[] SIZE = new float[] { 2.0F, 2.0F, 0.4F };
+    private static final List<String> OUT_EVENTS = Collections.singletonList("ctrl_press");
+    private static final int MAX_POSITIONS = 11;
+    private static final String[] POS_LABELS = new String[MAX_POSITIONS];
+    private static final float[] POS_X = new float[MAX_POSITIONS];
+    private static final float[] POS_Y = new float[MAX_POSITIONS];
+
+    static {
+        for (int i = 0; MAX_POSITIONS > i; i++) {
+            double angle = (Math.PI * 2) / 11F * i;
+            float r = 28.0F;
+            double x = r * Math.cos(angle - Math.PI / 2);
+            double y = r * Math.sin(angle - Math.PI / 2);
+            POS_LABELS[i] = Integer.toString(i);
+            POS_X[i] = (float) (((i == 10) ? -6.5 : -2.5F) + x);
+            POS_Y[i] = (float) (-3.0F + y);
+        }
+    }
 
     private int positions = 2;
 
@@ -40,24 +68,20 @@ public class KnobControl extends Control {
 
     @Override
     public float[] getSize() {
-        return new float[]{2, 2, .4F};
+        return SIZE;
     }
 
     @Override
     public void applyConfigs(Map<String, DataValue> configs) {
         super.applyConfigs(configs);
-
-        for (Map.Entry<String, DataValue> e : configMap.entrySet()) {
-            switch (e.getKey()) {
-                case "positions": {
-                    positions = (int) e.getValue().getNumber();
-                    break;
-                }
-            }
+        DataValue posVal = configMap.get("positions");
+        if (posVal != null) {
+            positions = MathHelper.clamp((int) posVal.getNumber(), 1, MAX_POSITIONS);
         }
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void render() {
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Minecraft.getMinecraft().getTextureManager().bindTexture(ResourceManager.ctrl_knob_control_tex);
@@ -72,33 +96,27 @@ public class KnobControl extends Control {
         model.tessellatePart(tes, "base");
         tes.draw();
 
-        GL11.glPushMatrix();
-            Matrix4f rot_mat = new Matrix4f().rotate((float) -(value*((2*Math.PI)/11F)), new Vector3f(0, 1, 0));
-            Matrix4f.mul(new Matrix4f().translate(new Vector3f(posX, -.04F, posY)), rot_mat, new Matrix4f()).store(ClientProxy.AUX_GL_BUFFER);
-            ClientProxy.AUX_GL_BUFFER.rewind();
-            GlStateManager.multMatrix(ClientProxy.AUX_GL_BUFFER);
-            tes.startDrawing(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
-            tes.setColorRGBA_F(1, 1, 1, 1);
-            model.tessellatePart(tes, "knob");
-            tes.draw();
-        GL11.glPopMatrix();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(posX, -0.04F, posY);
+        GlStateManager.rotate(-(value * (360.0F / 11.0F)), 0.0F, 1.0F, 0.0F);
+        tes.startDrawing(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+        tes.setColorRGBA_F(1, 1, 1, 1);
+        model.tessellatePart(tes, "knob");
+        tes.draw();
+        GlStateManager.popMatrix();
 
-        GL11.glPushMatrix();
-            GlStateManager.translate(posX, .07F, posY);
-            GL11.glScalef(.028F, .028F, .028F);
-            GL11.glNormal3f(0.0F, 0.0F, -1.0F);
-            GL11.glRotatef(90, 1, 0, 0);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(posX, 0.07F, posY);
+        GlStateManager.scale(0.028F, 0.028F, 0.028F);
+        GlStateManager.glNormal3f(0.0F, 0.0F, -1.0F);
+        GL11.glRotatef(90, 1, 0, 0);
 
-            FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-
-            for (int i=0; i<positions; i++) {
-                double angle = (Math.PI*2)/11F * i;
-                float r = 28;
-                double x = r * Math.cos(angle-Math.PI/2);
-                double y = r * Math.sin(angle-Math.PI/2);
-                font.drawString(Integer.toString(i), (float) (((i==10)?-6.5 : -2.5F)+x), (float) (-3F+y), 0x282828, false);
-            }
-        GL11.glPopMatrix();
+        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        int limit = Math.min(positions, MAX_POSITIONS);
+        for (int i = 0; limit > i; i++) {
+            font.drawString(POS_LABELS[i], POS_X[i], POS_Y[i], 0x282828, false);
+        }
+        GlStateManager.popMatrix();
     }
 
     @Override
@@ -115,7 +133,7 @@ public class KnobControl extends Control {
 
     @Override
     public List<String> getOutEvents() {
-        return Collections.singletonList("ctrl_press");
+        return OUT_EVENTS;
     }
 
     @Override
@@ -152,7 +170,5 @@ public class KnobControl extends Control {
     @Override
     public Control newControl(ControlPanel panel) {
         return new KnobControl(name, panel);
-
     }
-
 }

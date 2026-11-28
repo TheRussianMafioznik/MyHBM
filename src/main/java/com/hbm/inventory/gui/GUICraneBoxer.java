@@ -1,27 +1,26 @@
 package com.hbm.inventory.gui;
 
+import java.io.IOException;
+
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.container.ContainerCraneBoxer;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.NBTControlPacket;
-import com.hbm.packet.PacketDispatcher;
 import com.hbm.tileentity.network.TileEntityCraneBoxer;
-import net.minecraft.client.Minecraft;
+
 import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
+import net.minecraft.util.math.MathHelper;
 
 public class GUICraneBoxer extends GuiInfoContainer {
-    private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_boxer.png");
-    private TileEntityCraneBoxer boxer;
 
-    private String[] modeDesc = new String[] { 
+    private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_boxer.png");
+    private static final String[] MODE_DESC = new String[] {
         "desc.conveyor.boxer.mode1",
         "desc.conveyor.boxer.mode2",
         "desc.conveyor.boxer.mode4",
@@ -29,6 +28,8 @@ public class GUICraneBoxer extends GuiInfoContainer {
         "desc.conveyor.boxer.mode16",
         "desc.conveyor.boxer.modeR"
     };
+
+    private final TileEntityCraneBoxer boxer;
 
     public GUICraneBoxer(InventoryPlayer invPlayer, TileEntityCraneBoxer tedf) {
         super(new ContainerCraneBoxer(invPlayer, tedf));
@@ -49,8 +50,7 @@ public class GUICraneBoxer extends GuiInfoContainer {
     protected void mouseClicked(int x, int y, int i) throws IOException {
         super.mouseClicked(x, y, i);
 
-        if(guiLeft + 151 <= x && guiLeft + 151 + 18 > x && guiTop + 34 < y && guiTop + 34 + 18 >= y) {
-
+        if (i == 0 && isPointInRegion(151, 34, 18, 18, x, y)) {
             mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             NBTTagCompound data = new NBTTagCompound();
             data.setBoolean("toggle", true);
@@ -62,17 +62,19 @@ public class GUICraneBoxer extends GuiInfoContainer {
     public void drawScreen(int mouseX, int mouseY, float f) {
         super.drawScreen(mouseX, mouseY, f);
 
-        this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 148, guiTop + 31, 22, 22, mouseX, mouseY, new String[] { I18n.format(modeDesc[boxer.mode]) });
+        int mode = MathHelper.clamp(boxer.mode, 0, MODE_DESC.length - 1);
+        this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 148, guiTop + 31, 22, 22, mouseX, mouseY, new String[] { I18n.format(MODE_DESC[mode]) });
         super.renderHoveredToolTip(mouseX, mouseY);
     }
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float p_146976_1_, int p_146976_2_, int p_146976_3_) {
         super.drawDefaultBackground();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        this.mc.getTextureManager().bindTexture(texture);
         drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 
-        drawTexturedModalRect(guiLeft + 151, guiTop + 34, 176, boxer.mode * 18, 18, 18);
+        int mode = MathHelper.clamp(boxer.mode, 0, MODE_DESC.length - 1);
+        drawTexturedModalRect(guiLeft + 151, guiTop + 34, 176, mode * 18, 18, 18);
     }
 }

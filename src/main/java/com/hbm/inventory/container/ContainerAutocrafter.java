@@ -1,10 +1,12 @@
 package com.hbm.inventory.container;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.hbm.inventory.SlotBattery;
 import com.hbm.inventory.SlotPattern;
-import api.hbm.energy.IBatteryItem;
-import com.hbm.lib.Library;
 import com.hbm.tileentity.machine.TileEntityMachineAutocrafter;
+
+import api.hbm.energy.IBatteryItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ClickType;
@@ -12,7 +14,6 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.SlotItemHandler;
-import org.jetbrains.annotations.NotNull;
 
 public class ContainerAutocrafter extends Container {
 
@@ -22,16 +23,16 @@ public class ContainerAutocrafter extends Container {
         autoCrafter = tedf;
 
         /* TEMPLATE */
-        for(int i = 0; i < 3; i++) {
-            for(int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
                 this.addSlotToContainer(new SlotPattern(tedf.inventory, j + i * 3, 44 + j * 18, 22 + i * 18));
             }
         }
         this.addSlotToContainer(new SlotPattern(tedf.inventory, 9, 116, 40, true));
 
         /* RECIPE */
-        for(int i = 0; i < 3; i++) {
-            for(int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
                 this.addSlotToContainer(new SlotItemHandler(tedf.inventory, j + i * 3 + 10, 44 + j * 18, 86 + i * 18));
             }
         }
@@ -39,13 +40,13 @@ public class ContainerAutocrafter extends Container {
 
         this.addSlotToContainer(new SlotBattery(tedf.inventory, 20, 17, 99));
 
-        for(int i = 0; i < 3; i++) {
-            for(int j = 0; j < 9; j++) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 9; j++) {
                 this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 8 + j * 18, 158 + i * 18));
             }
         }
 
-        for(int i = 0; i < 9; i++) {
+        for (int i = 0; i < 9; i++) {
             this.addSlotToContainer(new Slot(invPlayer, i, 8 + i * 18, 216));
         }
     }
@@ -88,7 +89,7 @@ public class ContainerAutocrafter extends Container {
 
     @Override
     public @NotNull ItemStack transferStackInSlot(@NotNull EntityPlayer player, int index) {
-        if (index == 9) {
+        if (index >= 0 && index <= 9) {
             return ItemStack.EMPTY;
         }
 
@@ -105,18 +106,23 @@ public class ContainerAutocrafter extends Container {
                 }
             } else if (index > 20) {
                 if (rStack.getItem() instanceof IBatteryItem) {
-                    if (!this.mergeItemStack(stack, 20, 21, false)) return ItemStack.EMPTY;
-                } else if (index >= 21 && index < 30) {
+                    if (!this.mergeItemStack(stack, 20, 21, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else {
+                    boolean moved = false;
                     for (int i = 0; i < 9; i++) {
                         Slot filterSlot = this.inventorySlots.get(i);
                         if (filterSlot.getHasStack() && ItemStack.areItemsEqual(filterSlot.getStack(), stack)) {
-                            if (!this.mergeItemStack(stack, i, i + 1, false)) return ItemStack.EMPTY;
-                            break;
+                            if (this.mergeItemStack(stack, i + 10, i + 11, false)) {
+                                moved = true;
+                                if (stack.isEmpty()) break;
+                            }
                         }
                     }
-                }
-                else {
-                    return ItemStack.EMPTY;
+                    if (!moved) {
+                        return ItemStack.EMPTY;
+                    }
                 }
             }
 
@@ -124,6 +130,10 @@ public class ContainerAutocrafter extends Container {
                 slot.putStack(ItemStack.EMPTY);
             } else {
                 slot.onSlotChanged();
+            }
+
+            if (stack.getCount() == rStack.getCount()) {
+                return ItemStack.EMPTY;
             }
         }
         return rStack;

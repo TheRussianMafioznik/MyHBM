@@ -1,8 +1,20 @@
 package com.hbm.inventory.control_panel.controls;
 
-import com.hbm.inventory.control_panel.*;
+import java.util.List;
+import java.util.Map;
+
+import org.lwjgl.opengl.GL11;
+
+import com.hbm.inventory.control_panel.Control;
+import com.hbm.inventory.control_panel.ControlEvent;
+import com.hbm.inventory.control_panel.ControlPanel;
+import com.hbm.inventory.control_panel.DataValue;
+import com.hbm.inventory.control_panel.DataValueEnum;
+import com.hbm.inventory.control_panel.DataValueFloat;
+import com.hbm.inventory.control_panel.DataValueString;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.amlfrom1710.IModelCustom;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -13,16 +25,15 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
-import org.lwjgl.opengl.GL11;
-
-import java.util.List;
-import java.util.Map;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class DisplayText extends Control {
 
+    private static final float[] SIZE = new float[] { 0, 0, 0 };
+
     private int scale = 25;
     private float width = 20;
-    private float textWidth = 0; //TODO: stop all-too-long text
     private float height = 0;
 
     public DisplayText(String name, ControlPanel panel) {
@@ -41,56 +52,50 @@ public class DisplayText extends Control {
 
     @Override
     public float[] getSize() {
-        return new float[] {0, 0, 0};
+        return SIZE;
     }
 
     @Override
     public float[] getBox() {
-        float d = .1F;
-        return new float[] {posX-d, posY-d, posX + (width*1.5F*scale/500F)+d, posY + (height*scale/500F)+d};
+        float d = 0.1F;
+        return new float[] { posX - d, posY - d, posX + (width * 1.5F * scale / 500F) + d, posY + (height * scale / 500F) + d };
     }
 
     @Override
     public void applyConfigs(Map<String, DataValue> configs) {
         super.applyConfigs(configs);
-
-        for (Map.Entry<String, DataValue> e : configMap.entrySet()) {
-            switch (e.getKey()) {
-                case "scale": {
-                    scale = (int) e.getValue().getNumber();
-                    break;
-                }
-                case "width": {
-                    width = (int) e.getValue().getNumber();
-                    break;
-                }
-            }
+        DataValue scaleVal = configMap.get("scale");
+        if (scaleVal != null) {
+            scale = (int) scaleVal.getNumber();
+        }
+        DataValue widthVal = configMap.get("width");
+        if (widthVal != null) {
+            width = (int) widthVal.getNumber();
         }
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void render() {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
 
-        String text = getVar("text").toString();
+        String rawText = getVar("text").toString();
+        String text = font.trimStringToWidth(rawText, Math.max(1, (int) (width * 1.5F)));
         boolean isLit = getVar("isLit").getBoolean();
         EnumDyeColor dyeColor = getVar("color").getEnum(EnumDyeColor.class);
-        int color = dyeColor.getColorValue();
+        int color = dyeColor != null ? dyeColor.getColorValue() : 0xFFFFFF;
 
-        textWidth = font.getStringWidth(text);
         height = font.FONT_HEIGHT;
-        float s = scale/500F;
+        float s = scale / 500F;
 
         float lX = OpenGlHelper.lastBrightnessX;
         float lY = OpenGlHelper.lastBrightnessY;
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(posX, 0, posY);
-
-        GL11.glTranslated(0, .03F, 0);
-        GL11.glScalef(s, -s, s);
-        GL11.glNormal3f(0.0F, 0.0F, -1.0F);
-        GL11.glRotatef(90, 1, 0, 0);
+        GlStateManager.translate(posX, 0.03F, posY);
+        GlStateManager.scale(s, -s, s);
+        GlStateManager.glNormal3f(0.0F, 0.0F, -1.0F);
+        GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
 
         if (isLit) {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
@@ -106,31 +111,35 @@ public class DisplayText extends Control {
 
         GlStateManager.popMatrix();
 
-        GL11.glPushMatrix();
-        GL11.glRotatef(90, 1, 0, 0);
-        GL11.glTranslated(0, 0, -.01F);
+        float dBox = 0.1F;
+        float minX = posX - dBox;
+        float minY = posY - dBox;
+        float maxX = posX + (width * 1.5F * s) + dBox;
+        float maxY = posY + (height * s) + dBox;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
+        GlStateManager.translate(0.0F, 0.0F, -0.01F);
 
         GlStateManager.disableTexture2D();
         Tessellator tes = Tessellator.getInstance();
         BufferBuilder buf = tes.getBuffer();
-        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        float[] box = getBox();
-        float[] rgb = new float[]{0, 0, 0};
-        float d = 0;
-        buf.pos(box[0]-d, box[1]-d, -.01).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[0]-d, box[3], -.01).tex(0, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[2]+d, box[3], -.01).tex(1, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[2]+d, box[1]-d, -.01).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        rgb = new float[]{.3F, .3F, .3F};
-        d = .05F;
-        buf.pos(box[0]-d, box[1]-d, 0).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[0]-d, box[3]+d, 0).tex(0, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[2]+d, box[3]+d, 0).tex(1, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-        buf.pos(box[2]+d, box[1]-d, 0).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+
+        buf.pos(minX, minY, -0.01).color(0.0F, 0.0F, 0.0F, 1.0F).endVertex();
+        buf.pos(minX, maxY, -0.01).color(0.0F, 0.0F, 0.0F, 1.0F).endVertex();
+        buf.pos(maxX, maxY, -0.01).color(0.0F, 0.0F, 0.0F, 1.0F).endVertex();
+        buf.pos(maxX, minY, -0.01).color(0.0F, 0.0F, 0.0F, 1.0F).endVertex();
+
+        float pad = 0.05F;
+        buf.pos(minX - pad, minY - pad, 0.0).color(0.3F, 0.3F, 0.3F, 1.0F).endVertex();
+        buf.pos(minX - pad, maxY + pad, 0.0).color(0.3F, 0.3F, 0.3F, 1.0F).endVertex();
+        buf.pos(maxX + pad, maxY + pad, 0.0).color(0.3F, 0.3F, 0.3F, 1.0F).endVertex();
+        buf.pos(maxX + pad, minY - pad, 0.0).color(0.3F, 0.3F, 0.3F, 1.0F).endVertex();
+
         tes.draw();
         GlStateManager.enableTexture2D();
-        GL11.glPopMatrix();
-
+        GlStateManager.popMatrix();
     }
 
     @Override
@@ -155,7 +164,5 @@ public class DisplayText extends Control {
 
     @Override
     public void populateDefaultNodes(List<ControlEvent> receiveEvents) {
-
     }
-
 }

@@ -5,12 +5,11 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
-import com.hbm.handler.threading.PacketThreading;
 import org.lwjgl.input.Mouse;
 
+import com.hbm.handler.threading.PacketThreading;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.NBTControlPacket;
-import com.hbm.packet.PacketDispatcher;
 import com.hbm.tileentity.machine.TileEntityControlPanel;
 
 import net.minecraft.client.Minecraft;
@@ -25,7 +24,7 @@ import net.minecraft.util.ResourceLocation;
 
 public class GuiControlEdit extends GuiContainer {
 
-	public static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_placement_back.png");
+	public static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_placement_back.png");
 
 	public float mouseX, mouseY;
 	
@@ -50,7 +49,7 @@ public class GuiControlEdit extends GuiContainer {
 	
 	public GuiControlEdit(InventoryPlayer i, TileEntityControlPanel te) {
 		super(new ContainerControlEdit(i, te));
-		container = (ContainerControlEdit)this.inventorySlots;
+		container = (ContainerControlEdit) this.inventorySlots;
 		control = te;
 		this.xSize = 256;
 		this.ySize = 256;
@@ -58,15 +57,18 @@ public class GuiControlEdit extends GuiContainer {
 	}
 	
 	@Override
-	public void onGuiClosed(){
-		placement.onClose();
-		choice.onClose();
-		linker.onClose();
-		eventEditor.onClose();
-		nodeEditor.onClose();
-		panelResize.onClose();
-		itemConfig.onClose();
-		variables.onClose();
+	public void onGuiClosed() {
+		super.onGuiClosed();
+		if (placement != null) {
+			placement.onClose();
+			choice.onClose();
+			linker.onClose();
+			eventEditor.onClose();
+			nodeEditor.onClose();
+			panelResize.onClose();
+			itemConfig.onClose();
+			variables.onClose();
+		}
 		NBTTagCompound tag = new NBTTagCompound();
 		control.panel.writeToNBT(tag);
 		tag.setString("full_set", "");
@@ -76,14 +78,15 @@ public class GuiControlEdit extends GuiContainer {
 	}
 	
 	@Override
-	public void onResize(Minecraft mcIn, int w, int h){
-		res = new ScaledResolution(Minecraft.getMinecraft());
+	public void onResize(Minecraft mcIn, int w, int h) {
+		res = new ScaledResolution(mcIn);
 		super.onResize(mcIn, w, h);
 	}
 
 	@Override
 	public void initGui() {
 		super.initGui();
+		subElementStack.clear();
 		placement = new SubElementPlacement(this);
 		choice = new SubElementItemChoice(this);
 		linker = new SubElementLinker(this);
@@ -105,7 +108,7 @@ public class GuiControlEdit extends GuiContainer {
 		placement.enableButtons(true);
 	}
 	
-	public FontRenderer getFontRenderer(){
+	public FontRenderer getFontRenderer() {
 		return fontRenderer;
 	}
 	
@@ -114,57 +117,68 @@ public class GuiControlEdit extends GuiContainer {
 		return super.addButton(buttonIn);
 	}
 
-	public int currentButtonId(){
+	public int currentButtonId() {
 		return this.buttonList.size();
 	}
 	
-	public List<GuiButton> getButtons(){
+	public List<GuiButton> getButtons() {
 		return buttonList;
 	}
 	
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
 		super.drawScreen(mouseX, mouseY, partialTicks);
-		subElementStack.getFirst().drawScreen();
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().drawScreen();
+		}
 		super.renderHoveredToolTip(mouseX, mouseY);
 	}
 	
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
 		int sWidth = res.getScaledWidth();
-        int sHeight = res.getScaledHeight();
-        this.mouseX = Mouse.getX() * sWidth / (float)this.mc.displayWidth;
-        this.mouseY = sHeight - Mouse.getY() * sHeight / (float)this.mc.displayHeight - 1;
+		int sHeight = res.getScaledHeight();
+		this.mouseX = Mouse.getX() * sWidth / (float) this.mc.displayWidth;
+		this.mouseY = sHeight - Mouse.getY() * sHeight / (float) this.mc.displayHeight - 1;
 		super.drawDefaultBackground();
 		GlStateManager.color(1, 1, 1, 1);
 		this.mc.getTextureManager().bindTexture(texture);
 
 		drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 		
-		subElementStack.getFirst().renderBackground();
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().renderBackground();
+		}
 	}
 	
 	@Override
 	protected void actionPerformed(GuiButton button) throws IOException {
-		if(!subElementStack.getFirst().lock)
+		if (!subElementStack.isEmpty() && !subElementStack.getFirst().lock) {
 			subElementStack.getFirst().actionPerformed(button);
+		}
 	}
 	
-	protected void pushElement(SubElement e){
-		subElementStack.getFirst().enableButtons(false);
+	protected void pushElement(SubElement e) {
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().enableButtons(false);
+		}
 		e.lock = true;
 		e.enableButtons(true);
 		subElementStack.addFirst(e);
 	}
 	
-	protected void popElement(){
-		SubElement e = subElementStack.removeFirst();
-		e.enableButtons(false);
-		subElementStack.getFirst().enableButtons(true);
+	protected void popElement() {
+		if (subElementStack.size() > 1) {
+			SubElement e = subElementStack.removeFirst();
+			e.enableButtons(false);
+			subElementStack.getFirst().enableButtons(true);
+		}
 	}
 	
-	protected void resetStack(){
-		subElementStack.getFirst().enableButtons(false);
+	protected void resetStack() {
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().enableButtons(false);
+		}
 		subElementStack.clear();
 		subElementStack.addFirst(placement);
 		placement.enableButtons(true);
@@ -172,28 +186,36 @@ public class GuiControlEdit extends GuiContainer {
 	
 	@Override
 	protected void keyTyped(char typedChar, int keyCode) throws IOException {
-		if(!this.mc.gameSettings.keyBindInventory.isActiveAndMatches(keyCode))
+		if (!this.mc.gameSettings.keyBindInventory.isActiveAndMatches(keyCode)) {
 			super.keyTyped(typedChar, keyCode);
-		subElementStack.getFirst().keyTyped(typedChar, keyCode);
+		}
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().keyTyped(typedChar, keyCode);
+		}
 	}
 	
 	@Override
-	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException{
+	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
 		super.mouseClicked(mouseX, mouseY, mouseButton);
-		subElementStack.getFirst().lock = false;
-		subElementStack.getFirst().mouseClicked(mouseX, mouseY, mouseButton);
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().lock = false;
+			subElementStack.getFirst().mouseClicked(mouseX, mouseY, mouseButton);
+		}
 	}
 	
 	@Override
-	protected void mouseReleased(int mouseX, int mouseY, int state){
+	protected void mouseReleased(int mouseX, int mouseY, int state) {
 		super.mouseReleased(mouseX, mouseY, state);
-		subElementStack.getFirst().mouseReleased(mouseX, mouseY, state);
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().mouseReleased(mouseX, mouseY, state);
+		}
 	}
 	
 	@Override
-	public void updateScreen(){
+	public void updateScreen() {
 		super.updateScreen();
-		subElementStack.getFirst().update();
+		if (!subElementStack.isEmpty()) {
+			subElementStack.getFirst().update();
+		}
 	}
-	
 }

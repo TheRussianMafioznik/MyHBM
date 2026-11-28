@@ -2,17 +2,17 @@ package com.hbm.inventory.gui;
 
 import com.hbm.inventory.container.ContainerCraneInserterAlt;
 import com.hbm.lib.RefStrings;
-import com.hbm.tileentity.network.TileEntityCraneInserter;
 import com.hbm.tileentity.network.TileEntityCraneInserterAlt;
-import net.minecraft.client.Minecraft;
+
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
 
 public class GUICraneInserterAlt extends GuiInfoContainer {
-    private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_inserter.png");
-    private TileEntityCraneInserterAlt inserter;
+
+    private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_inserter.png");
+    private final TileEntityCraneInserterAlt inserter;
 
     public GUICraneInserterAlt(InventoryPlayer invPlayer, TileEntityCraneInserterAlt tedf) {
         super(new ContainerCraneInserterAlt(invPlayer, tedf));
@@ -38,8 +38,8 @@ public class GUICraneInserterAlt extends GuiInfoContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float p_146976_1_, int p_146976_2_, int p_146976_3_) {
         super.drawDefaultBackground();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        this.mc.getTextureManager().bindTexture(texture);
         drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
     }
 }

@@ -1,18 +1,18 @@
 package com.hbm.inventory.control_panel;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 
-import com.hbm.main.MainRegistry;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Matrix4f;
-import org.lwjgl.util.vector.Vector3f;
 import org.lwjgl.util.vector.Vector4f;
 
 import com.hbm.packet.ControlPanelUpdatePacket.VarUpdate;
 
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -26,12 +26,12 @@ public class ControlPanel {
 
 	public IControllable parent;
 	public List<Control> controls = new ArrayList<>();
-	//Variables that were changed in the last tick
+	// Variables that were changed in the last tick
 	public List<VarUpdate> changedVars = new ArrayList<>();
-	//Global variables, accessible by every control as well as the owner tile entity for state like redstone
+	// Global variables, accessible by every control as well as the owner tile entity for state like redstone
 	public Map<String, DataValue> globalVars = new LinkedHashMap<>();
 	public Map<String, DataValue> globalVarsPrev = new LinkedHashMap<>();
-	//Client only transform for getting from panel local space to block space. Used for both rendering and figuring out which control a player clicks
+	// Client only transform for getting from panel local space to block space. Used for both rendering and figuring out which control a player clicks
 	@SideOnly(Side.CLIENT)
 	public Matrix4f transform;
 	@SideOnly(Side.CLIENT)
@@ -52,69 +52,83 @@ public class ControlPanel {
 		this.b_off = b_off;
 		this.c_off = c_off;
 		this.d_off = d_off;
-
 	}
 
 	@SideOnly(Side.CLIENT)
-	public ControlPanel setTransform(Matrix4f transform){
+	public ControlPanel setTransform(Matrix4f transform) {
 		this.transform = transform;
 		inv_transform = new Matrix4f();
 		Matrix4f.invert(transform, inv_transform);
 		return this;
 	}
 
-	public void render(){
-		for(Control c : controls) {
-			float width = c.getSize()[0];
-			float length = c.getSize()[1];
+	@SideOnly(Side.CLIENT)
+	public void render() {
+		for (Control c : controls) {
+			float[] size = c.getSize();
+			float width = size [0];
+			float length = size [1];
 			GlStateManager.pushMatrix();
-				GlStateManager.translate(((width>1?Math.abs(1-width)/2:(width-1)/2)), 0, ((length>1)? Math.abs(1-length)/2 : (length-1)/2));
-				c.render();
+			GlStateManager.translate(width > 1 ? Math.abs(1 - width) / 2 : (width - 1) / 2, 0, length > 1 ? Math.abs(1 - length) / 2 : (length - 1) / 2);
+			c.render();
 			GlStateManager.popMatrix();
 		}
 	}
 
-	public void update(){
-		if(!parent.getControlWorld().isRemote){
+	public void update() {
+		if (!parent.getControlWorld().isRemote) {
 			changedVars.clear();
 			crossCheckVars(-1, globalVars, globalVarsPrev);
-			for(int i = 0; i < controls.size(); i ++){
+			for (int i = 0; controls.size() > i; i++) {
 				Control c = controls.get(i);
 				crossCheckVars(i, c.vars, c.varsPrev);
 			}
 		}
 	}
-	
-	public void crossCheckVars(int idx, Map<String, DataValue> vars, Map<String, DataValue> varsPrev){
-		for(String s : vars.keySet()){
-			if(!varsPrev.containsKey(s)){
-				changedVars.add(new VarUpdate(idx, s, vars.get(s)));
+
+	public void crossCheckVars(int idx, Map<String, DataValue> vars, Map<String, DataValue> varsPrev) {
+		boolean dirty = false;
+		for (Entry<String, DataValue> entry : vars.entrySet()) {
+			String key = entry.getKey();
+			DataValue val = entry.getValue();
+			DataValue prevVal = varsPrev.get(key);
+			if (prevVal == null) {
+				if (val != null || !varsPrev.containsKey(key)) {
+					changedVars.add(new VarUpdate(idx, key, val));
+					dirty = true;
+				}
+			} else if (!prevVal.equals(val)) {
+				changedVars.add(new VarUpdate(idx, key, val));
+				dirty = true;
 			}
 		}
-		for(String s : varsPrev.keySet()) {
-			if(!vars.containsKey(s)){
-				changedVars.add(new VarUpdate(idx, s, null));
-			} else if(!varsPrev.get(s).equals(vars.get(s))){
-				changedVars.add(new VarUpdate(idx, s, vars.get(s)));
+		if (varsPrev.size() != vars.size() || dirty) {
+			for (String s : varsPrev.keySet()) {
+				if (!vars.containsKey(s)) {
+					changedVars.add(new VarUpdate(idx, s, null));
+					dirty = true;
+				}
 			}
 		}
-		varsPrev.clear();
-		varsPrev.putAll(vars);
+		if (dirty) {
+			varsPrev.clear();
+			varsPrev.putAll(vars);
+		}
 	}
 
-	public NBTTagCompound writeToNBT(NBTTagCompound nbt){
-		NBTTagCompound globalVars = new NBTTagCompound();
-		for(Entry<String, DataValue> e : this.globalVars.entrySet()) {
-			globalVars.setTag(e.getKey(), e.getValue().writeToNBT());
+	public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+		NBTTagCompound globalVarsTag = new NBTTagCompound();
+		for (Entry<String, DataValue> e : this.globalVars.entrySet()) {
+			globalVarsTag.setTag(e.getKey(), e.getValue().writeToNBT());
 		}
 
-		NBTTagCompound controls = new NBTTagCompound();
-		for(int i = 0; i < this.controls.size(); i ++){
-			controls.setTag("control" + i, this.controls.get(i).writeToNBT(new NBTTagCompound()));
+		NBTTagCompound controlsTag = new NBTTagCompound();
+		for (int i = 0; this.controls.size() > i; i++) {
+			controlsTag.setTag("control" + i, this.controls.get(i).writeToNBT(new NBTTagCompound()));
 		}
-		
-		nbt.setTag("globalvars", globalVars);
-		nbt.setTag("controls", controls);
+
+		nbt.setTag("globalvars", globalVarsTag);
+		nbt.setTag("controls", controlsTag);
 		nbt.setFloat("height", height);
 		nbt.setFloat("angle", angle);
 		nbt.setFloat("a_offset", a_off);
@@ -124,27 +138,31 @@ public class ControlPanel {
 		return nbt;
 	}
 
-	public void readFromNBT(NBTTagCompound tag){
+	public void readFromNBT(NBTTagCompound tag) {
 		this.globalVars.clear();
 		this.controls.clear();
-		NBTTagCompound globalVars = tag.getCompoundTag("globalvars");
-		for(String k : globalVars.getKeySet()) {
-			NBTBase base = globalVars.getTag(k);
+		NBTTagCompound globalVarsTag = tag.getCompoundTag("globalvars");
+		for (String k : globalVarsTag.getKeySet()) {
+			NBTBase base = globalVarsTag.getTag(k);
 			DataValue val = DataValue.newFromNBT(base);
-			if(val != null) {
+			if (val != null) {
 				this.globalVars.put(k, val);
 			}
 		}
 
-		NBTTagCompound controls = tag.getCompoundTag("controls");
-		for(int i = 0; i < controls.getKeySet().size(); i ++){
-			NBTTagCompound ct = controls.getCompoundTag("control" + i);
+		NBTTagCompound controlsTag = tag.getCompoundTag("controls");
+		int count = controlsTag.getKeySet().size();
+		for (int i = 0; count > i; i++) {
+			NBTTagCompound ct = controlsTag.getCompoundTag("control" + i);
 			Control c = ControlRegistry.getNew(ct.getString("name"), this);
+			if (c == null) {
+				continue;
+			}
 
 			Map<String, DataValue> configs = new HashMap<>();
-			NBTTagCompound config_tag = ct.getCompoundTag("configs");
-			for (String s : config_tag.getKeySet()) {
-				configs.put(s, DataValue.newFromNBT(config_tag.getTag(s)));
+			NBTTagCompound configTag = ct.getCompoundTag("configs");
+			for (String s : configTag.getKeySet()) {
+				configs.put(s, DataValue.newFromNBT(configTag.getTag(s)));
 			}
 			c.applyConfigs(configs);
 
@@ -160,25 +178,30 @@ public class ControlPanel {
 		d_off = tag.getFloat("d_offset");
 	}
 
-	public void receiveEvent(BlockPos from, ControlEvent evt){
-		for(Control c : controls) {
+	public void receiveEvent(BlockPos from, ControlEvent evt) {
+		BlockPos parentPos = parent.getControlPos();
+		for (Control c : controls) {
 			int idx = c.connectedSet.indexOf(from);
-			if(idx != -1 || parent.getControlPos().equals(from)) {
+			if (idx != -1 || parentPos.equals(from)) {
 				evt.setVar("from index", idx);
 				c.receiveEvent(evt);
 			}
 		}
 	}
 
-	public DataValue getVar(String name){
-		return globalVars.getOrDefault(name, new DataValueFloat(0));
+	public DataValue getVar(String name) {
+		DataValue val = globalVars.get(name);
+		return val != null ? val : new DataValueFloat(0);
 	}
 
 	@SideOnly(Side.CLIENT)
-	public Control getSelectedControl(Vec3d pos, Vec3d direction){
+	public Control getSelectedControl(Vec3d pos, Vec3d direction) {
+		if (inv_transform == null) {
+			return null;
+		}
 		BlockPos blockPos = parent.getControlPos();
-		Vector4f localPos = new Vector4f((float)pos.x - blockPos.getX(), (float)pos.y - blockPos.getY(), (float)pos.z - blockPos.getZ(), 1);
-		Vector4f localDir = new Vector4f((float)direction.x, (float)direction.y, (float)direction.z, 0);
+		Vector4f localPos = new Vector4f((float) pos.x - blockPos.getX(), (float) pos.y - blockPos.getY(), (float) pos.z - blockPos.getZ(), 1);
+		Vector4f localDir = new Vector4f((float) direction.x, (float) direction.y, (float) direction.z, 0);
 
 		Matrix4f.transform(inv_transform, localPos, localPos);
 		Matrix4f.transform(inv_transform, localDir, localDir);
@@ -187,13 +210,13 @@ public class ControlPanel {
 		Vec3d end = new Vec3d(localPos.x + localDir.x, localPos.y + localDir.y, localPos.z + localDir.z);
 		double dist = Double.MAX_VALUE;
 		Control ctrl = null;
-		for(Control c : controls) {
+		for (Control c : controls) {
 			if (c.getBoundingBox() != null) {
 				RayTraceResult r = c.getBoundingBox().calculateIntercept(start, end);
 
 				if (r != null && r.typeOfHit != Type.MISS) {
 					double newDist = r.hitVec.squareDistanceTo(start);
-					if (newDist < dist) {
+					if (dist > newDist) {
 						dist = newDist;
 						ctrl = c;
 					}
@@ -204,9 +227,9 @@ public class ControlPanel {
 	}
 
 	public static float getSlopeHeightFromZ(float z, float height, float angle) {
-		double halfH = 0.5 * Math.tan(angle);
+		double tanAngle = Math.tan(angle);
+		double halfH = 0.5 * tanAngle;
 
-		return (float) ((height - halfH) + Math.tan(angle) * z);
+		return (float) ((height - halfH) + tanAngle * z);
 	}
-
 }

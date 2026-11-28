@@ -7,10 +7,11 @@ import com.hbm.render.RenderHelper;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-
-import java.util.function.Consumer;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class NodeButton extends NodeElement {
 
@@ -21,33 +22,34 @@ public class NodeButton extends NodeElement {
     }
 
     @Override
-    public void render(float mX, float mY){
-        Minecraft.getMinecraft().getTextureManager().bindTexture(NodeSystem.node_tex);
-        Tessellator.getInstance().getBuffer().begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        float x = offsetX+4;
-        float y = offsetY+8;
-        RenderHelper.drawGuiRectBatchedColor(x, y, 0F, 0.890625F, 32, 6, 0.609375F, 0.984375F, 1, 1, 1, 1);
-        Tessellator.getInstance().draw();
+    @SideOnly(Side.CLIENT)
+    public void render(float mX, float mY) {
+        Minecraft mc = Minecraft.getMinecraft();
+        Tessellator tes = Tessellator.getInstance();
 
-        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-        GL11.glPushMatrix();
-        GL11.glTranslated(x, y, 0);
-        GL11.glScaled(0.35, 0.35, 0.35);
-        GL11.glTranslated(-x, -y, 0);
-        font.drawString(name, x+43-font.getStringWidth(name)/2F, y+5, 0xFF5F5F5F, false);
-        GL11.glPopMatrix();
+        mc.getTextureManager().bindTexture(NodeSystem.node_tex);
+        tes.getBuffer().begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        float x = offsetX + 4;
+        float y = offsetY + 8;
+        RenderHelper.drawGuiRectBatchedColor(x, y, 0F, 0.890625F, 32, 6, 0.609375F, 0.984375F, 1, 1, 1, 1);
+        tes.draw();
+
+        FontRenderer font = mc.fontRenderer;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0);
+        GlStateManager.scale(0.35F, 0.35F, 0.35F);
+        GlStateManager.translate(-x, -y, 0);
+        font.drawString(name, x + 43 - font.getStringWidth(name) / 2F, y + 5, 0xFF5F5F5F, false);
+        GlStateManager.popMatrix();
     }
 
     @Override
     public boolean onClick(float x, float y) {
-        if (RenderHelper.intersects2DBox(x, y, getBox())) {
-            return true;
-        }
-        return false;
+        return x >= 3 + offsetX && 37 + offsetX >= x
+                && y >= 7 + offsetY && 13 + offsetY >= y;
     }
 
     public float[] getBox() {
-        return new float[]{3 + offsetX, -3 + offsetY + 10, 37 + offsetX, 3 + offsetY + 10};
+        return new float[] { 3 + offsetX, 7 + offsetY, 37 + offsetX, 13 + offsetY };
     }
-
 }

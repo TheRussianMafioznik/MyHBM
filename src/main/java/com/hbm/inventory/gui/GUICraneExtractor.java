@@ -1,14 +1,17 @@
 package com.hbm.inventory.gui;
 
+import java.io.IOException;
+import java.util.Arrays;
+
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.container.ContainerCraneExtractor;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.NBTControlPacket;
-import com.hbm.packet.PacketDispatcher;
 import com.hbm.tileentity.network.TileEntityCraneExtractor;
 import com.hbm.util.I18nUtil;
-import net.minecraft.client.Minecraft;
+
 import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.SoundEvents;
@@ -16,15 +19,11 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
-import java.util.Arrays;
 
 public class GUICraneExtractor extends GuiInfoContainer {
 
-    private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_ejector.png");
-    public TileEntityCraneExtractor ejector;
+    private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_ejector.png");
+    public final TileEntityCraneExtractor ejector;
 
     public GUICraneExtractor(InventoryPlayer invPlayer, TileEntityCraneExtractor tedf) {
         super(new ContainerCraneExtractor(invPlayer, tedf));
@@ -37,22 +36,27 @@ public class GUICraneExtractor extends GuiInfoContainer {
     @Override
     public void drawScreen(int x, int y, float interp) {
         super.drawScreen(x, y, interp);
-        
-        if(this.mc.player.getHeldItemMainhand().isEmpty()) {
-            for(int i = 0; i < 9; ++i) {
-                Slot slot = (Slot) this.inventorySlots.inventorySlots.get(i);
 
-                if(this.isMouseOverSlot(slot, x, y) && ejector.matcher.modes[i] != null) {
+        if (this.mc.player.inventory.getItemStack().isEmpty()) {
+            for (int i = 0; 9 > i; ++i) {
+                Slot slot = this.inventorySlots.inventorySlots.get(i);
 
-                    String label = TextFormatting.YELLOW + "";
-
-                    switch(ejector.matcher.modes[i]) {
-                        case "exact": label += I18nUtil.resolveKey("desc.exact"); break;
-                        case "wildcard": label += I18nUtil.resolveKey("desc.wildcard"); break;
-                        default: label += I18nUtil.resolveKey("desc.oredictmatch")+" " + ejector.matcher.modes[i]; break;
+                if (this.isMouseOverSlot(slot, x, y) && ejector.matcher.modes[i] != null) {
+                    String label;
+                    switch (ejector.matcher.modes[i]) {
+                        case "exact":
+                            label = TextFormatting.YELLOW + I18nUtil.resolveKey("desc.exact");
+                            break;
+                        case "wildcard":
+                            label = TextFormatting.YELLOW + I18nUtil.resolveKey("desc.wildcard");
+                            break;
+                        default:
+                            label = TextFormatting.YELLOW + I18nUtil.resolveKey("desc.oredictmatch") + " " + ejector.matcher.modes[i];
+                            break;
                     }
 
-                    this.drawHoveringText(Arrays.asList(new String[] { TextFormatting.RED + I18nUtil.resolveKey("desc.rcchange"), label }), x, y - 30);
+                    this.drawHoveringText(Arrays.asList(TextFormatting.RED + I18nUtil.resolveKey("desc.rcchange"), label), x, y - 30);
+                    break;
                 }
             }
         }
@@ -63,8 +67,7 @@ public class GUICraneExtractor extends GuiInfoContainer {
     protected void mouseClicked(int x, int y, int i) throws IOException {
         super.mouseClicked(x, y, i);
 
-        if(guiLeft + 128 <= x && guiLeft + 128 + 14 > x && guiTop + 30 < y && guiTop + 30 + 26 >= y) {
-
+        if (i == 0 && isPointInRegion(128, 30, 14, 26, x, y)) {
             mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             NBTTagCompound data = new NBTTagCompound();
             data.setBoolean("isWhitelist", true);
@@ -82,11 +85,11 @@ public class GUICraneExtractor extends GuiInfoContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float p_146976_1_, int p_146976_2_, int p_146976_3_) {
         super.drawDefaultBackground();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        this.mc.getTextureManager().bindTexture(texture);
         drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 
-        if(ejector.isWhitelist) {
+        if (ejector.isWhitelist) {
             drawTexturedModalRect(guiLeft + 139, guiTop + 33, 176, 0, 3, 6);
         } else {
             drawTexturedModalRect(guiLeft + 139, guiTop + 47, 176, 0, 3, 6);

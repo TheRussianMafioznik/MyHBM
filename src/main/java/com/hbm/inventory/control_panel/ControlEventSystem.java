@@ -1,163 +1,151 @@
 package com.hbm.inventory.control_panel;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import com.hbm.lib.RefStrings;
 
-import com.hbm.main.MainRegistry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent;
 
 @Mod.EventBusSubscriber(modid = RefStrings.MODID)
 public class ControlEventSystem {
 
-	private static Map<World, ControlEventSystem> systems = new HashMap<>();
-	
-	private Set<IControllable> allControllables = new HashSet<>();
-	private Set<IControllable> tickables = new HashSet<>();
-	private Map<String, Map<BlockPos, IControllable>> controllablesByEventName = new HashMap<>();
-	private Map<BlockPos, Set<IControllable>> positionSubscriptions = new HashMap<>();
-	
-	public void addControllable(IControllable c){
-		if(allControllables.contains(c))
+	private static final Map<World, ControlEventSystem> systems = new HashMap<>();
+
+	private final Set<IControllable> allControllables = new HashSet<>();
+	private final Set<IControllable> tickables = new HashSet<>();
+	private final Map<String, Map<BlockPos, IControllable>> controllablesByEventName = new HashMap<>();
+	private final Map<BlockPos, Set<IControllable>> positionSubscriptions = new HashMap<>();
+
+	public void addControllable(IControllable c) {
+		if (!allControllables.add(c)) {
 			return;
-		for(String s : c.getInEvents()){
-			if(s.equals("tick")){
+		}
+		for (String s : c.getInEvents()) {
+			if ("tick".equals(s)) {
 				tickables.add(c);
 				continue;
 			}
-			if(!controllablesByEventName.containsKey(s)){
-				controllablesByEventName.put(s, new HashMap<>());
-			}
-			controllablesByEventName.get(s).put(c.getControlPos(), c);
+			controllablesByEventName.computeIfAbsent(s, k -> new HashMap<>()).put(c.getControlPos(), c);
 		}
-		allControllables.add(c);
 	}
 
-	public void removeControllable(IControllable c){
-		for(String s : c.getInEvents()){
-			if(s.equals("tick")){
-				if(tickables != null) {
-					tickables.remove(c);
-				}
+	public void removeControllable(IControllable c) {
+		if (!allControllables.remove(c)) {
+			return;
+		}
+		for (String s : c.getInEvents()) {
+			if ("tick".equals(s)) {
+				tickables.remove(c);
 				continue;
 			}
-
-			Object innerObject = controllablesByEventName.get(s);
-
-			if (innerObject != null) {
-				if (innerObject instanceof java.util.Map) {
-					((java.util.Map<?, ?>) innerObject).values().remove(c);
-				} else if (innerObject instanceof java.util.Collection) {
-					((java.util.Collection<?>) innerObject).remove(c);
-				}
+			Map<BlockPos, IControllable> map = controllablesByEventName.get(s);
+			if (map != null) {
+				map.values().remove(c);
 			}
 		}
-
-		if(allControllables != null) {
-			allControllables.remove(c);
-		}
 	}
-	
-	public boolean isValid(IControllable c){
+
+	public boolean isValid(IControllable c) {
 		return allControllables.contains(c);
 	}
-	
-	public void subscribeTo(IControllable subscriber, IControllable target){
-		if(!positionSubscriptions.containsKey(target.getControlPos())){
-			positionSubscriptions.put(target.getControlPos(), new HashSet<>());
-		}
-		if(!positionSubscriptions.get(target).contains(subscriber))
-			positionSubscriptions.get(target.getControlPos()).add(subscriber);
+
+	public void subscribeTo(IControllable subscriber, IControllable target) {
+		subscribeTo(subscriber, target.getControlPos());
 	}
-	
-	public void subscribeTo(IControllable subscriber, BlockPos target){
-		if(!positionSubscriptions.containsKey(target)){
-			positionSubscriptions.put(target, new HashSet<>());
-		}
-		if(!positionSubscriptions.get(target).contains(subscriber))
-			positionSubscriptions.get(target).add(subscriber);
+
+	public void subscribeTo(IControllable subscriber, BlockPos target) {
+		positionSubscriptions.computeIfAbsent(target, k -> new HashSet<>()).add(subscriber);
 	}
-	
-	public void unsubscribeFrom(IControllable subscriber, IControllable target){
-		if(positionSubscriptions.containsKey(target.getControlPos())){
-			positionSubscriptions.get(target.getControlPos()).remove(subscriber);
-			if(positionSubscriptions.get(target.getControlPos()).isEmpty())
-				positionSubscriptions.remove(target.getControlPos());
-		}
+
+	public void unsubscribeFrom(IControllable subscriber, IControllable target) {
+		unsubscribeFrom(subscriber, target.getControlPos());
 	}
-	
-	public void unsubscribeFrom(IControllable subscriber, BlockPos target){
-		if(positionSubscriptions.containsKey(target)){
-			positionSubscriptions.get(target).remove(subscriber);
-			if(positionSubscriptions.get(target).isEmpty())
+
+	public void unsubscribeFrom(IControllable subscriber, BlockPos target) {
+		Set<IControllable> subs = positionSubscriptions.get(target);
+		if (subs != null) {
+			subs.remove(subscriber);
+			if (subs.isEmpty()) {
 				positionSubscriptions.remove(target);
+			}
 		}
 	}
-	
-	public void broadcastEvent(BlockPos from, ControlEvent evt, BlockPos pos){
+
+	public void broadcastEvent(BlockPos from, ControlEvent evt, BlockPos pos) {
 		Map<BlockPos, IControllable> map = controllablesByEventName.get(evt.name);
-		if(map == null)
+		if (map == null) {
 			return;
+		}
 		IControllable c = map.get(pos);
-		if(c != null) {
+		if (c != null) {
 			c.receiveEvent(from, evt);
 		}
 	}
-	
-	public void broadcastEvent(BlockPos from, ControlEvent evt, Collection<BlockPos> positions){
+
+	public void broadcastEvent(BlockPos from, ControlEvent evt, Collection<BlockPos> positions) {
 		Map<BlockPos, IControllable> map = controllablesByEventName.get(evt.name);
-		if(map == null)
+		if (map == null) {
 			return;
-		if(positions == null){
-			for(IControllable c : map.values()){
+		}
+		if (positions == null) {
+			for (IControllable c : map.values()) {
 				c.receiveEvent(from, evt);
 			}
 		} else {
-			for(BlockPos pos : positions){
+			for (BlockPos pos : positions) {
 				IControllable c = map.get(pos);
-				if(c != null){
+				if (c != null) {
 					c.receiveEvent(from, evt);
 				}
 			}
 		}
 	}
-	
-	public void broadcastEvent(BlockPos from, ControlEvent c){
-		broadcastEvent(from, c, (Collection<BlockPos>)null);
+
+	public void broadcastEvent(BlockPos from, ControlEvent c) {
+		broadcastEvent(from, c, (Collection<BlockPos>) null);
 	}
-	
-	public void broadcastToSubscribed(IControllable ctrl, ControlEvent evt){
-		Set<IControllable> subscribed = positionSubscriptions.get(ctrl.getControlPos());
-		if(subscribed == null)
+
+	public void broadcastToSubscribed(IControllable ctrl, ControlEvent evt) {
+		BlockPos ctrlPos = ctrl.getControlPos();
+		Set<IControllable> subscribed = positionSubscriptions.get(ctrlPos);
+		if (subscribed == null) {
 			return;
-		for(IControllable sub : subscribed){
-			sub.receiveEvent(ctrl.getControlPos(), evt);
+		}
+		for (IControllable sub : subscribed) {
+			sub.receiveEvent(ctrlPos, evt);
 		}
 	}
-	
-	public static ControlEventSystem get(World w){
-		if(!systems.containsKey(w))
-			systems.put(w, new ControlEventSystem());
-		return systems.get(w);
+
+	public static ControlEventSystem get(World w) {
+		return systems.computeIfAbsent(w, k -> new ControlEventSystem());
 	}
-	
+
 	@SubscribeEvent
-	public static void tick(WorldTickEvent evt){
-		if(systems.containsKey(evt.world)){
-			ControlEventSystem s = systems.get(evt.world);
-			for(IControllable c : s.tickables){
-				c.receiveEvent(c.getControlPos(), ControlEvent.newEvent("tick").setVar("time", evt.world.getTotalWorldTime()));
+	public static void tick(WorldTickEvent evt) {
+		if (evt.phase != Phase.START) {
+			return;
+		}
+		ControlEventSystem s = systems.get(evt.world);
+		if (s != null && !s.tickables.isEmpty()) {
+			ControlEvent tickEvt = ControlEvent.newEvent("tick").setVar("time", evt.world.getTotalWorldTime());
+			for (IControllable c : s.tickables) {
+				c.receiveEvent(c.getControlPos(), tickEvt);
 			}
 		}
 	}
-	
+
 	@SubscribeEvent
-	public static void worldUnload(WorldEvent.Unload evt){
+	public static void worldUnload(WorldEvent.Unload evt) {
 		systems.remove(evt.getWorld());
 	}
 }

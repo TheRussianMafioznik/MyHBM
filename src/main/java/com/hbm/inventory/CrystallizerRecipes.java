@@ -1,20 +1,52 @@
 package com.hbm.inventory;
 
+import static com.hbm.inventory.OreDictManager.AL;
+import static com.hbm.inventory.OreDictManager.ASBESTOS;
+import static com.hbm.inventory.OreDictManager.BE;
+import static com.hbm.inventory.OreDictManager.BORAX;
+import static com.hbm.inventory.OreDictManager.CD;
+import static com.hbm.inventory.OreDictManager.CINNABAR;
+import static com.hbm.inventory.OreDictManager.CO;
+import static com.hbm.inventory.OreDictManager.COAL;
+import static com.hbm.inventory.OreDictManager.CU;
+import static com.hbm.inventory.OreDictManager.DIAMOND;
+import static com.hbm.inventory.OreDictManager.EMERALD;
+import static com.hbm.inventory.OreDictManager.F;
+import static com.hbm.inventory.OreDictManager.GOLD;
+import static com.hbm.inventory.OreDictManager.IRON;
+import static com.hbm.inventory.OreDictManager.KEY_GRAVEL;
+import static com.hbm.inventory.OreDictManager.KEY_SAND;
+import static com.hbm.inventory.OreDictManager.KNO;
+import static com.hbm.inventory.OreDictManager.LAPIS;
+import static com.hbm.inventory.OreDictManager.LI;
+import static com.hbm.inventory.OreDictManager.NETHERQUARTZ;
+import static com.hbm.inventory.OreDictManager.PB;
+import static com.hbm.inventory.OreDictManager.PU;
+import static com.hbm.inventory.OreDictManager.QUARTZ;
+import static com.hbm.inventory.OreDictManager.RAREEARTH;
+import static com.hbm.inventory.OreDictManager.REDSTONE;
+import static com.hbm.inventory.OreDictManager.S;
+import static com.hbm.inventory.OreDictManager.SA326;
+import static com.hbm.inventory.OreDictManager.SRN;
+import static com.hbm.inventory.OreDictManager.STAR;
+import static com.hbm.inventory.OreDictManager.TH232;
+import static com.hbm.inventory.OreDictManager.TI;
+import static com.hbm.inventory.OreDictManager.U;
+import static com.hbm.inventory.OreDictManager.W;
+
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map.Entry;
 
-import static com.hbm.inventory.OreDictManager.*;
 import com.hbm.blocks.ModBlocks;
-import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.forgefluid.ModForgeFluids;
+import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemFluidIcon;
-import com.hbm.items.special.ItemBedrockOre;
 
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.ingredients.VanillaTypes;
@@ -22,10 +54,10 @@ import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 //This time we're doing this right
 //...right?
@@ -126,110 +158,100 @@ public class CrystallizerRecipes {
 		}
 	}
 
-	public static void addRecipe(Object itemInput, FluidStack fluidInput, ItemStack itemOutput){
+		public static void addRecipe(Object itemInput, FluidStack fluidInput, ItemStack itemOutput) {
 		itemOutputRecipes.put(itemInput, itemOutput);
 		fluidInputRecipes.put(itemInput, fluidInput);
-		allowedFluids.add(fluidInput.getFluid());
+		if (fluidInput != null) {
+			allowedFluids.add(fluidInput.getFluid());
+		}
 	}
 
-
 	public static ItemStack getOutputItem(ItemStack stack) {
-
-		if(stack == null || stack.getItem() == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return null;
+		}
 
 		ComparableStack comp = new ComparableStack(stack.getItem(), 1, stack.getItemDamage());
+		ItemStack direct = itemOutputRecipes.get(comp);
+		if (direct != null) {
+			return direct.copy();
+		}
 
-		if(itemOutputRecipes.containsKey(comp))
-			return itemOutputRecipes.get(comp).copy();
-
-		String[] dictKeys = comp.getDictKeys();
-
-		for(String key : dictKeys) {
-
-			if(itemOutputRecipes.containsKey(key))
-				return itemOutputRecipes.get(key).copy();
+		for (String key : comp.getDictKeys()) {
+			ItemStack oreOut = itemOutputRecipes.get(key);
+			if (oreOut != null) {
+				return oreOut.copy();
+			}
 		}
 
 		return null;
 	}
 
 	public static FluidStack getOutputFluid(ItemStack stack) {
-
-		if(stack == null || stack.getItem() == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return null;
+		}
 
 		ComparableStack comp = new ComparableStack(stack.getItem(), 1, stack.getItemDamage());
+		FluidStack direct = fluidInputRecipes.get(comp);
+		if (direct != null) {
+			return direct.copy();
+		}
 
-		if(fluidInputRecipes.containsKey(comp))
-			return fluidInputRecipes.get(comp).copy();
-
-		String[] dictKeys = comp.getDictKeys();
-
-		for(String key : dictKeys) {
-
-			if(fluidInputRecipes.containsKey(key))
-				return fluidInputRecipes.get(key).copy();
+		for (String key : comp.getDictKeys()) {
+			FluidStack oreFluid = fluidInputRecipes.get(key);
+			if (oreFluid != null) {
+				return oreFluid.copy();
+			}
 		}
 
 		return null;
 	}
 
-	public static boolean isAllowedFluid(Fluid f){
-		if(f != null){
-			return allowedFluids.contains(f);
-		}
-		return false;
+	public static boolean isAllowedFluid(Fluid f) {
+		return f != null && allowedFluids.contains(f);
 	}
 
 	public static List<CrystallizerRecipe> getRecipes() {
-		if(jeiCrystalRecipes != null)
+		if (jeiCrystalRecipes != null) {
 			return jeiCrystalRecipes;
-		jeiCrystalRecipes = new ArrayList<CrystallizerRecipe>();
+		}
+		jeiCrystalRecipes = new ArrayList<>();
 
-		for(Entry<Object, ItemStack> entry : CrystallizerRecipes.itemOutputRecipes.entrySet()) {
+		for (Entry<Object, ItemStack> entry : itemOutputRecipes.entrySet()) {
 			List<ItemStack> ingredients;
-			if(entry.getKey() instanceof String) {
-				String oreKey = (String)entry.getKey();
-				ingredients = OreDictionary.getOres(oreKey);
-			}else{
-				ItemStack stack = ((ComparableStack)entry.getKey()).toStack();
-				ingredients = new ArrayList<ItemStack>();
-				ingredients.add(stack);
+			if (entry.getKey() instanceof String) {
+				ingredients = OreDictionary.getOres((String) entry.getKey());
+			} else {
+				ingredients = Collections.singletonList(((ComparableStack) entry.getKey()).toStack());
 			}
 			ItemStack inputFluid = ItemFluidIcon.getStackWithQuantity(fluidInputRecipes.get(entry.getKey()));
 			ItemStack outputItem = entry.getValue();
 
-			List<List<ItemStack>> totalInput = new ArrayList<List<ItemStack>>();
+			List<List<ItemStack>> totalInput = new ArrayList<>(2);
 			totalInput.add(ingredients);
-			totalInput.add(Arrays.asList(inputFluid));
-
+			totalInput.add(Collections.singletonList(inputFluid));
 
 			jeiCrystalRecipes.add(new CrystallizerRecipe(totalInput, outputItem));
-
 		}
 
 		return jeiCrystalRecipes;
 	}
-	
+
 	public static class CrystallizerRecipe implements IRecipeWrapper {
-		
-		
+
 		public final List<List<ItemStack>> inputs;
 		private final ItemStack output;
-		
-		
+
 		public CrystallizerRecipe(List<List<ItemStack>> inputs, ItemStack output) {
 			this.inputs = inputs;
-			this.output = output; 
+			this.output = output;
 		}
-		
+
 		@Override
 		public void getIngredients(IIngredients ingredients) {
 			ingredients.setInputLists(VanillaTypes.ITEM, inputs);
 			ingredients.setOutput(VanillaTypes.ITEM, output);
 		}
-		
 	}
-
 }

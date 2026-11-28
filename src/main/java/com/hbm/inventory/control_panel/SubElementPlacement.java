@@ -1,18 +1,15 @@
 package com.hbm.inventory.control_panel;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
 import com.hbm.inventory.control_panel.controls.DialLarge;
 import com.hbm.inventory.control_panel.controls.DisplaySevenSeg;
 import com.hbm.inventory.control_panel.controls.DisplayText;
 import com.hbm.inventory.control_panel.controls.Label;
-import com.hbm.main.ResourceManager;
-import net.minecraft.item.EnumDyeColor;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.util.vector.Matrix4f;
-
 import com.hbm.lib.RefStrings;
-import com.hbm.main.ClientProxy;
+import com.hbm.main.ResourceManager;
 import com.hbm.render.RenderHelper;
 
 import net.minecraft.client.Minecraft;
@@ -21,14 +18,15 @@ import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 
 public class SubElementPlacement extends SubElement {
 
-	public static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_placement_front.png");
-	public static ResourceLocation grid = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/placement_grid.png");
-	
+	public static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_placement_front.png");
+	public static final ResourceLocation grid = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/placement_grid.png");
+
 	public float ogPosX;
 	public float ogPosY;
 	public Control selectedControl;
@@ -50,29 +48,29 @@ public class SubElementPlacement extends SubElement {
 	private float prevMouseY;
 
 	private int ctrl_index = 0;
-	
-	public SubElementPlacement(GuiControlEdit gui){
+
+	public SubElementPlacement(GuiControlEdit gui) {
 		super(gui);
 	}
-	
+
 	@Override
 	protected void initGui() {
-		int cX = gui.width/2;
-		int cY = gui.height/2;
-		btn_panelResize = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+7, gui.getGuiTop()+13, 43, 20, "Resize"));
-		btn_variables = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+54, gui.getGuiTop()+13, 58, 20, "Variables"));
-		btn_security = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+117, gui.getGuiTop()+13, 58, 20, "Security"));
-		btn_connections = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+180, gui.getGuiTop()+13, 70, 20, "Connections"));
-		btn_newControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+7, gui.getGuiTop()+47, 43, 20, "New"));
-		btn_editControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+7, gui.getGuiTop()+69, 43, 20, "Edit"));
-		btn_deleteControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+7, gui.getGuiTop()+91, 43, 20, "Delete"));
-		float[] cGrid = convertToGridSpace(cX+10, cY+20);
+		int cX = gui.width / 2;
+		int cY = gui.height / 2;
+		btn_panelResize = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 7, gui.getGuiTop() + 13, 43, 20, "Resize"));
+		btn_variables = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 54, gui.getGuiTop() + 13, 58, 20, "Variables"));
+		btn_security = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 117, gui.getGuiTop() + 13, 58, 20, "Security"));
+		btn_connections = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 180, gui.getGuiTop() + 13, 70, 20, "Connections"));
+		btn_newControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 7, gui.getGuiTop() + 47, 43, 20, "New"));
+		btn_editControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 7, gui.getGuiTop() + 69, 43, 20, "Edit"));
+		btn_deleteControl = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 7, gui.getGuiTop() + 91, 43, 20, "Delete"));
+		float[] cGrid = convertToGridSpace(cX + 10, cY + 20);
 		gridX = -cGrid[0];
 		gridY = cGrid[1];
 		super.initGui();
 	}
-	
-	protected void clear(){
+
+	protected void clear() {
 		ogPosX = 0;
 		ogPosY = 0;
 		selectedControl = null;
@@ -82,8 +80,8 @@ public class SubElementPlacement extends SubElement {
 		gridY = 0;
 		gridScale = 1;
 	}
-	
-	public void resetPrevPos(){
+
+	public void resetPrevPos() {
 		prevMouseX = gui.mouseX;
 		prevMouseY = gui.mouseY;
 	}
@@ -91,32 +89,31 @@ public class SubElementPlacement extends SubElement {
 	@Override
 	protected void drawScreen() {
 		float dWheel = Mouse.getDWheel();
-		float dScale = dWheel*gridScale*0.00075F;
+		float dScale = dWheel * gridScale * 0.00075F;
 
 		btn_editControl.enabled = selectedControl != null;
 		btn_deleteControl.enabled = selectedControl != null;
 
-		//Correction so we scale around mouse position
-		float prevX = (gui.mouseX-gui.getGuiLeft())*gridScale;
-		float prevY = (gui.mouseY-gui.getGuiTop())*gridScale;
-		gridScale = MathHelper.clamp(gridScale-dScale, 0.025F, 0.15F);
-		float currentX = (gui.mouseX-gui.getGuiLeft())*gridScale;
-		float currentY = (gui.mouseY-gui.getGuiTop())*gridScale;
-		gridX += prevX-currentX;
-		gridY -= prevY-currentY;
+		float prevX = (gui.mouseX - gui.getGuiLeft()) * gridScale;
+		float prevY = (gui.mouseY - gui.getGuiTop()) * gridScale;
+		gridScale = MathHelper.clamp(gridScale - dScale, 0.025F, 0.15F);
+		float currentX = (gui.mouseX - gui.getGuiLeft()) * gridScale;
+		float currentY = (gui.mouseY - gui.getGuiTop()) * gridScale;
+		gridX += prevX - currentX;
+		gridY -= prevY - currentY;
 
-		if(gridGrabbed || gui.currentEditControl != null){
-			float dX = (gui.mouseX-prevMouseX)*gridScale;
-			float dY = (gui.mouseY-prevMouseY)*gridScale;
-			if(gridGrabbed){
+		if (gridGrabbed || gui.currentEditControl != null) {
+			float dX = (gui.mouseX - prevMouseX) * gridScale;
+			float dY = (gui.mouseY - prevMouseY) * gridScale;
+			if (gridGrabbed) {
 				gridX -= dX;
 				gridY += dY;
-			} else if(!gui.isEditMode) {
+			} else if (!gui.isEditMode) {
 				gui.currentEditControl.posX += dX;
 				gui.currentEditControl.posY += dY;
 			}
 		}
-		if((prevMouseX != gui.mouseX || prevMouseY != gui.mouseY) && controlGrabbed){
+		if ((prevMouseX != gui.mouseX || prevMouseY != gui.mouseY) && controlGrabbed) {
 			ctrl_index = gui.control.panel.controls.indexOf(selectedControl);
 			gui.control.panel.controls.remove(selectedControl);
 			gui.currentEditControl = selectedControl;
@@ -128,114 +125,114 @@ public class SubElementPlacement extends SubElement {
 		prevMouseY = gui.mouseY;
 		GlStateManager.disableLighting();
 		GL11.glEnable(GL11.GL_SCISSOR_TEST);
-		int cX = gui.width/2;
-		int cY = gui.height/2;
-		int minX = (cX-72)*gui.res.getScaleFactor();
-		int minY = (cY-114)*gui.res.getScaleFactor();
-		int maxX = (cX+120)*gui.res.getScaleFactor();
-		int maxY = (cY+78)*gui.res.getScaleFactor();
-		GL11.glScissor(minX, minY, Math.max(maxX-minX, 0), Math.max(maxY-minY, 0));
-		
+		int cX = gui.width / 2;
+		int cY = gui.height / 2;
+		int scaleFactor = gui.res.getScaleFactor();
+		int minX = (cX - 72) * scaleFactor;
+		int minY = (cY - 114) * scaleFactor;
+		int maxX = (cX + 120) * scaleFactor;
+		int maxY = (cY + 78) * scaleFactor;
+		GL11.glScissor(minX, minY, Math.max(maxX - minX, 0), Math.max(maxY - minY, 0));
+
 		gui.mc.getTextureManager().bindTexture(grid);
 
-		float baseSizeX = (1-(gui.control.panel.b_off+gui.control.panel.d_off));
-		float baseSizeY = (1-(gui.control.panel.a_off+gui.control.panel.c_off));
-		float panel_hyp = (float) (baseSizeY/Math.cos(Math.abs(gui.control.panel.angle)));
+		float baseSizeX = 1 - (gui.control.panel.b_off + gui.control.panel.d_off);
+		float baseSizeY = 1 - (gui.control.panel.a_off + gui.control.panel.c_off);
+		float panel_hyp = (float) (baseSizeY / Math.cos(Math.abs(gui.control.panel.angle)));
 
 		float[] box = gui.control.getBox();
-		float[] pos1 = convertFromGridSpace(box[0]-0.03125F, box[1]-0.03125F);
-		float[] pos2 = convertFromGridSpace(box[2]+0.03125F, box[3]+0.03125F);
+		float[] pos1 = convertFromGridSpace(box[0] - 0.03125F, box[1] - 0.03125F);
+		float[] pos2 = convertFromGridSpace(box[2] + 0.03125F, box[3] + 0.03125F);
 
-		float uScale = (baseSizeX*10)/4;
-		float vScale = (panel_hyp*10)/4;
-		RenderHelper.drawGuiRect(pos1[0], pos1[1], 0, 0, pos2[0]-pos1[0], pos2[1]-pos1[1], uScale+0.015625F, vScale+0.015625F);
+		float uScale = (baseSizeX * 10) / 4;
+		float vScale = (panel_hyp * 10) / 4;
+		RenderHelper.drawGuiRect(pos1[0], pos1[1], 0, 0, pos2[0] - pos1[0], pos2[1] - pos1[1], uScale + 0.015625F, vScale + 0.015625F);
 
-		// bottom,right lines to close the grid, cus somehow scaling the grid looks worse
 		GlStateManager.disableTexture2D();
 		GlStateManager.color(.4F, .4F, .4F, 1);
-		RenderHelper.drawGuiRect(pos1[0], pos2[1]-(1/(gridScale*15)), 0, 0, pos2[0]-pos1[0], 1/(gridScale*15), uScale+0.015625F, 0.015625F);
-		RenderHelper.drawGuiRect(pos2[0]-(1/(gridScale*15)), pos1[1], 0, 0, 1/(gridScale*15), pos2[1]-pos1[1], 0.015625F, vScale+0.015625F);
+		float lineThick = 1 / (gridScale * 15);
+		RenderHelper.drawGuiRect(pos1[0], pos2[1] - lineThick, 0, 0, pos2[0] - pos1[0], lineThick, uScale + 0.015625F, 0.015625F);
+		RenderHelper.drawGuiRect(pos2[0] - lineThick, pos1[1], 0, 0, lineThick, pos2[1] - pos1[1], 0.015625F, vScale + 0.015625F);
 		GlStateManager.enableTexture2D();
 
 		GL11.glPushMatrix();
-		
+
 		float spX = gui.getGuiLeft();
 		float spY = gui.getGuiTop();
-		GL11.glTranslated(spX, spY, 0);	
-		GL11.glScaled(1/gridScale, 1/gridScale, 1/gridScale);
+		GL11.glTranslated(spX, spY, 0);
+		GL11.glScaled(1 / gridScale, 1 / gridScale, 1 / gridScale);
 		GL11.glTranslated(-spX, -spY, 0);
 		GL11.glTranslated(-gridX, gridY, 0);
-		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, ClientProxy.AUX_GL_BUFFER);
-		Matrix4f mat = new Matrix4f();
-		mat.load(ClientProxy.AUX_GL_BUFFER);
-		ClientProxy.AUX_GL_BUFFER.rewind();
-		float gridMX = (gui.mouseX-gui.getGuiLeft())*gridScale + gui.getGuiLeft() + gridX;
-		float gridMY = (gui.mouseY-gui.getGuiTop())*gridScale + gui.getGuiTop() - gridY;
+		float gridMX = (gui.mouseX - spX) * gridScale + spX + gridX;
+		float gridMY = (gui.mouseY - spY) * gridScale + spY - gridY;
 		renderItems(gridMX, gridMY);
 
 		GL11.glPopMatrix();
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
 		if (selectedControl != null) {
-			gui.getFontRenderer().drawString("ID: " + selectedControl.panel.controls.indexOf(selectedControl), gui.getGuiLeft()+58, gui.getGuiTop()+230, 0x333333);
+			gui.getFontRenderer().drawString("ID: " + selectedControl.panel.controls.indexOf(selectedControl), gui.getGuiLeft() + 58, gui.getGuiTop() + 230, 0x333333);
 		}
 	}
-	
-	public void renderItems(float mx, float my){
-		for(Control c : gui.control.panel.controls){
+	public void renderItems(float mx, float my) {
+		for (Control c : gui.control.panel.controls) {
 			renderControl(c);
 		}
-		if(gui.currentEditControl != null){
+		if (gui.currentEditControl != null) {
 			boolean ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL);
 			float prevX = gui.currentEditControl.posX;
 			float prevY = gui.currentEditControl.posY;
 
 			if (!ctrl) {
-				gui.currentEditControl.posX = (float) Math.round(prevX*10)*.1F;
-				gui.currentEditControl.posY = (float) Math.round(prevY*10)*.1F;
+				gui.currentEditControl.posX = (float) Math.round(prevX * 10) * .1F;
+				gui.currentEditControl.posY = (float) Math.round(prevY * 10) * .1F;
 			}
 
 			boolean canPlace = canPlace();
-			if(!canPlace)
+			if (!canPlace) {
 				GlStateManager.colorMask(true, false, false, true);
+			}
 			renderControl(gui.currentEditControl);
 			if (!ctrl) {
 				gui.currentEditControl.posX = prevX;
 				gui.currentEditControl.posY = prevY;
 			}
-			if(!canPlace)
+			if (!canPlace) {
 				GlStateManager.colorMask(true, true, true, true);
+			}
 		}
 	}
 
-	public void renderControl(Control c){
+	public void renderControl(Control c) {
 		Tessellator tes = Tessellator.getInstance();
 		BufferBuilder buf = tes.getBuffer();
-		Minecraft.getMinecraft().getTextureManager().bindTexture(c.getGuiTexture());
+		Minecraft mc = Minecraft.getMinecraft();
+		mc.getTextureManager().bindTexture(c.getGuiTexture());
+
+		float gCol = (c == selectedControl) ? .8F : 1F;
 
 		if (c instanceof DisplaySevenSeg) {
-			for (int i = 0; i < c.getConfigs().get("digitCount").getNumber(); i++) {
+			int digits = (int) c.getConfigs().get("digitCount").getNumber();
+			float[] baseBox = c.getBox();
+			float step = digits > 0 ? (baseBox[2] - baseBox[0]) / digits : 0;
+			for (int i = 0; digits > i; i++) {
 				buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-				float[] box = c.getBox();
-				float cock = (box[2] - box[0]) / c.getConfigs().get("digitCount").getNumber();
-				box[0] += cock * i;
-				box[2] = box[0] + cock;
-				float[] rgb = new float[]{1, (c == selectedControl) ? .8F : 1F, 1F};
-				buf.pos(box[0], box[1], 0).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-				buf.pos(box[0], box[3], 0).tex(0, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-				buf.pos(box[2], box[3], 0).tex(1, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-				buf.pos(box[2], box[1], 0).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
+				float x0 = baseBox[0] + step * i;
+				float x1 = x0 + step;
+				buf.pos(x0, baseBox[1], 0).tex(0, 0).color(1F, gCol, 1F, 1F).endVertex();
+				buf.pos(x0, baseBox[3], 0).tex(0, 1).color(1F, gCol, 1F, 1F).endVertex();
+				buf.pos(x1, baseBox[3], 0).tex(1, 1).color(1F, gCol, 1F, 1F).endVertex();
+				buf.pos(x1, baseBox[1], 0).tex(1, 0).color(1F, gCol, 1F, 1F).endVertex();
 				tes.draw();
 			}
-		}
-		else if (c instanceof Label) {
+		} else if (c instanceof Label) {
 			Label label = (Label) c;
 			String text = label.getConfigs().get("text").toString();
-			float scale = label.getConfigs().get("scale").getNumber()/500F;
+			float scale = label.getConfigs().get("scale").getNumber() / 500F;
 
-			int r = (int) (label.getConfigs().get("colorR").getNumber()*255);
-			int g = (int) (label.getConfigs().get("colorG").getNumber()*255 * ((c == selectedControl) ? .5F : 1F));
-			int b = (int) (label.getConfigs().get("colorB").getNumber()*255);
+			int r = (int) (label.getConfigs().get("colorR").getNumber() * 255);
+			int g = (int) (label.getConfigs().get("colorG").getNumber() * 255 * ((c == selectedControl) ? .5F : 1F));
+			int b = (int) (label.getConfigs().get("colorB").getNumber() * 255);
 			int rgb2 = (r << 16) | (g << 8) | b;
 
 			GL11.glPushMatrix();
@@ -244,25 +241,24 @@ public class SubElementPlacement extends SubElement {
 			GL11.glTranslated(-c.posX, -c.posY, 0);
 			gui.getFontRenderer().drawString(text, c.posX, c.posY, rgb2, false);
 			GL11.glPopMatrix();
-		}
-		else if (c instanceof DisplayText) {
+		} else if (c instanceof DisplayText) {
 			DisplayText thing = (DisplayText) c;
 
 			String text = thing.getVar("text").toString();
-			float scale = thing.getConfigs().get("scale").getNumber()/500F;
+			float scale = thing.getConfigs().get("scale").getNumber() / 500F;
 
-			Minecraft.getMinecraft().getTextureManager().bindTexture(ResourceManager.white);
+			mc.getTextureManager().bindTexture(ResourceManager.white);
 			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 			float[] box = c.getBox();
-			float[] rgb = new float[]{.2F, (c == selectedControl) ? .1F : .2F, .2F};
-			buf.pos(box[0], box[1], 0).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[0], box[3], 0).tex(0, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[3], 0).tex(1, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[1], 0).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
+			float bgG = (c == selectedControl) ? .1F : .2F;
+			buf.pos(box[0], box[1], 0).tex(0, 0).color(.2F, bgG, .2F, 1F).endVertex();
+			buf.pos(box[0], box[3], 0).tex(0, 1).color(.2F, bgG, .2F, 1F).endVertex();
+			buf.pos(box[2], box[3], 0).tex(1, 1).color(.2F, bgG, .2F, 1F).endVertex();
+			buf.pos(box[2], box[1], 0).tex(1, 0).color(.2F, bgG, .2F, 1F).endVertex();
 			tes.draw();
 
 			EnumDyeColor dyeColor = thing.getVar("color").getEnum(EnumDyeColor.class);
-			int color = dyeColor.getColorValue();
+			int color = dyeColor != null ? dyeColor.getColorValue() : 0xFFFFFF;
 
 			GL11.glPushMatrix();
 			GL11.glTranslated(c.posX, c.posY, 0);
@@ -270,33 +266,28 @@ public class SubElementPlacement extends SubElement {
 			GL11.glTranslated(-c.posX, -c.posY, 0);
 			gui.getFontRenderer().drawString(text, c.posX, c.posY, color, false);
 			GL11.glPopMatrix();
-		}
-		else if (c instanceof DialLarge) {
+		} else if (c instanceof DialLarge) {
 			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 			float[] box = c.getBox();
-			float[] rgb = new float[]{1, (c == selectedControl) ? .8F : 1F, 1F};
-			buf.pos(box[0], box[1], 0).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[0], box[3], 0).tex(0, .5).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[3], 0).tex(1, .5).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[1], 0).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
+			buf.pos(box[0], box[1], 0).tex(0, 0).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[0], box[3], 0).tex(0, .5).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[2], box[3], 0).tex(1, .5).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[2], box[1], 0).tex(1, 0).color(1F, gCol, 1F, 1F).endVertex();
 			tes.draw();
-		}
-		else {
+		} else {
 			buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 			float[] box = c.getBox();
-			float[] rgb = new float[]{1, (c == selectedControl) ? .8F : 1F, 1F};
-			buf.pos(box[0], box[1], 0).tex(0, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[0], box[3], 0).tex(0, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[3], 0).tex(1, 1).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
-			buf.pos(box[2], box[1], 0).tex(1, 0).color(rgb[0], rgb[1], rgb[2], 1).endVertex();
+			buf.pos(box[0], box[1], 0).tex(0, 0).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[0], box[3], 0).tex(0, 1).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[2], box[3], 0).tex(1, 1).color(1F, gCol, 1F, 1F).endVertex();
+			buf.pos(box[2], box[1], 0).tex(1, 0).color(1F, gCol, 1F, 1F).endVertex();
 			tes.draw();
 		}
 	}
-	
+
 	@Override
 	protected void renderBackground() {
 		gui.mc.getTextureManager().bindTexture(texture);
-
 		gui.drawTexturedModalRect(gui.getGuiLeft(), gui.getGuiTop(), 0, 0, gui.getXSize(), gui.getYSize());
 	}
 
@@ -304,59 +295,55 @@ public class SubElementPlacement extends SubElement {
 	protected void actionPerformed(GuiButton button) {
 		if (button == btn_panelResize) {
 			gui.pushElement(gui.panelResize);
-		}
-		else if (button == btn_variables) {
-			gui.currentEditControl = selectedControl; // allows access to a selected control's local vars
+		} else if (button == btn_variables) {
+			gui.currentEditControl = selectedControl;
 			gui.variables.isGlobalScope = true;
 			gui.pushElement(gui.variables);
-		}
-		else if (button == btn_newControl) {
+		} else if (button == btn_newControl) {
 			gui.isEditMode = false;
 			gui.pushElement(gui.choice);
-		}
-		else if (button == btn_editControl) {
+		} else if (button == btn_editControl) {
 			if (selectedControl != null) {
 				gui.currentEditControl = selectedControl;
-				gui.itemConfig.last_control = null;
+				gui.itemConfig.last_variant_name = null;
 				gui.itemConfig.variants = ControlRegistry.getAllControlsOfType(gui.currentEditControl.getControlType());
 				gui.pushElement(gui.itemConfig);
 				gui.isEditMode = true;
 				selectedControl = null;
 			}
-		}
-		else if (button == btn_deleteControl) {
+		} else if (button == btn_deleteControl) {
 			gui.isEditMode = false;
 			gui.control.panel.controls.remove(selectedControl);
 			selectedControl = null;
 		}
 	}
 
-	protected boolean canPlace(){
-		if(gui.currentEditControl == null)
+	protected boolean canPlace() {
+		if (gui.currentEditControl == null) {
 			return false;
-		for(Control c : gui.control.panel.controls){
-			if(RenderHelper.boxesOverlap(c.getBox(), gui.currentEditControl.getBox())){
+		}
+		float[] editBox = gui.currentEditControl.getBox();
+		for (Control c : gui.control.panel.controls) {
+			if (RenderHelper.boxesOverlap(c.getBox(), editBox)) {
 				return false;
 			}
 		}
-		if(!RenderHelper.boxContainsOther(gui.control.getBox(), gui.currentEditControl.getBox()))
-			return false;
-		return true;
+		return RenderHelper.boxContainsOther(gui.control.getBox(), editBox);
 	}
-	
+
 	@Override
-	protected void mouseClicked(int mouseX, int mouseY, int button){
-		float gridMX = (gui.mouseX-gui.getGuiLeft())*gridScale + gui.getGuiLeft() + gridX;
-		float gridMY = (gui.mouseY-gui.getGuiTop())*gridScale + gui.getGuiTop() - gridY;
-		if(button == 0){
-			if(gui.currentEditControl != null) {
+	protected void mouseClicked(int mouseX, int mouseY, int button) {
+		float gridMX = (gui.mouseX - gui.getGuiLeft()) * gridScale + gui.getGuiLeft() + gridX;
+		float gridMY = (gui.mouseY - gui.getGuiTop()) * gridScale + gui.getGuiTop() - gridY;
+		if (button == 0) {
+			if (gui.currentEditControl != null) {
 				float prevX = gui.currentEditControl.posX;
 				float prevY = gui.currentEditControl.posY;
-				if(!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)){
-					gui.currentEditControl.posX = (float) Math.round(prevX*10)*.1F;
-					gui.currentEditControl.posY = (float) Math.round(prevY*10)*.1F;
+				if (!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					gui.currentEditControl.posX = (float) Math.round(prevX * 10) * .1F;
+					gui.currentEditControl.posY = (float) Math.round(prevY * 10) * .1F;
 				}
-				if(canPlace()){
+				if (canPlace()) {
 					gui.control.panel.controls.add(gui.currentEditControl);
 					gui.currentEditControl = null;
 				} else {
@@ -364,8 +351,8 @@ public class SubElementPlacement extends SubElement {
 					gui.currentEditControl.posY = prevY;
 				}
 			} else {
-				for(Control c : gui.control.panel.controls){
-					if(RenderHelper.intersects2DBox(gridMX, gridMY, c.getBox())){
+				for (Control c : gui.control.panel.controls) {
+					if (RenderHelper.intersects2DBox(gridMX, gridMY, c.getBox())) {
 						selectedControl = c;
 						controlGrabbed = true;
 						return;
@@ -375,25 +362,26 @@ public class SubElementPlacement extends SubElement {
 				controlGrabbed = false;
 			}
 		}
-		if(button == 2){
+		if (button == 2) {
 			gridGrabbed = true;
 			prevMouseX = gui.mouseX;
 			prevMouseY = gui.mouseY;
 		}
 	}
-	
+
 	@Override
-	protected void mouseReleased(int mouseX, int mouseY, int state){
-		if(state == 2){
+	protected void mouseReleased(int mouseX, int mouseY, int state) {
+		if (state == 2) {
 			gridGrabbed = false;
 		}
-		if(state == 0){
-			if(canPlace()){
-				if(!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)){
-					gui.currentEditControl.posX = (float)Math.round(gui.currentEditControl.posX*10)*.1F;
-					gui.currentEditControl.posY = (float)Math.round(gui.currentEditControl.posY*10)*.1F;
+		if (state == 0) {
+			if (canPlace()) {
+				if (!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					gui.currentEditControl.posX = (float) Math.round(gui.currentEditControl.posX * 10) * .1F;
+					gui.currentEditControl.posY = (float) Math.round(gui.currentEditControl.posY * 10) * .1F;
 				}
-				gui.control.panel.controls.add(ctrl_index, gui.currentEditControl);
+				int safeIdx = MathHelper.clamp(ctrl_index, 0, gui.control.panel.controls.size());
+				gui.control.panel.controls.add(safeIdx, gui.currentEditControl);
 				gui.currentEditControl = null;
 			}
 			controlGrabbed = false;
@@ -418,15 +406,15 @@ public class SubElementPlacement extends SubElement {
 		btn_deleteControl.visible = enable;
 	}
 
-	protected float[] convertToGridSpace(float x, float y){
-		float gridMX = (x-gui.getGuiLeft())*gridScale + gui.getGuiLeft() + gridX;
-		float gridMY = (y-gui.getGuiTop())*gridScale + gui.getGuiTop() - gridY;
-		return new float[]{gridMX, gridMY};
+	protected float[] convertToGridSpace(float x, float y) {
+		float gridMX = (x - gui.getGuiLeft()) * gridScale + gui.getGuiLeft() + gridX;
+		float gridMY = (y - gui.getGuiTop()) * gridScale + gui.getGuiTop() - gridY;
+		return new float[] { gridMX, gridMY };
 	}
-	
-	protected float[] convertFromGridSpace(float gridMX, float gridMY){
-		float x = ((gridMX-gridX)-gui.getGuiLeft())/gridScale+gui.getGuiLeft();
-		float y = ((gridMY+gridY)-gui.getGuiTop())/gridScale+gui.getGuiTop();
-		return new float[]{x, y};
+
+	protected float[] convertFromGridSpace(float gridMX, float gridMY) {
+		float x = ((gridMX - gridX) - gui.getGuiLeft()) / gridScale + gui.getGuiLeft();
+		float y = ((gridMY + gridY) - gui.getGuiTop()) / gridScale + gui.getGuiTop();
+		return new float[] { x, y };
 	}
 }

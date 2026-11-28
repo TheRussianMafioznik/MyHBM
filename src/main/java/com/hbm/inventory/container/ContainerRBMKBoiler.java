@@ -7,39 +7,38 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
 
 public class ContainerRBMKBoiler extends Container {
 
-	private TileEntityRBMKBoiler rbmk;
+	private final TileEntityRBMKBoiler rbmk;
 
 	public ContainerRBMKBoiler(InventoryPlayer invPlayer, TileEntityRBMKBoiler tedf) {
 		rbmk = tedf;
 
-		for(int i = 0; i < 3; i++) {
-			for(int j = 0; j < 9; j++) {
+		for (int i = 0; 3 > i; i++) {
+			for (int j = 0; 9 > j; j++) {
 				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 8 + j * 18, 84 + i * 18 + 20));
 			}
 		}
 
-		for(int i = 0; i < 9; i++) {
+		for (int i = 0; 9 > i; i++) {
 			this.addSlotToContainer(new Slot(invPlayer, i, 8 + i * 18, 142 + 20));
 		}
 	}
 
 	@Override
-	public ItemStack transferStackInSlot(EntityPlayer p_82846_1_, int par2) {
-		ItemStack var3 = ItemStack.EMPTY;
-		Slot var4 = (Slot) this.inventorySlots.get(par2);
-
-		if(var4 != null && var4.getHasStack()) {
-			return ItemStack.EMPTY;
-		}
-
-		return var3;
+	public ItemStack transferStackInSlot(EntityPlayer player, int index) {
+		return ItemStack.EMPTY;
 	}
 
 	@Override
 	public boolean canInteractWith(EntityPlayer player) {
-		return true;
+		if (rbmk == null || rbmk.isInvalid() || rbmk.getWorld() == null) {
+			return false;
+		}
+		BlockPos pos = rbmk.getPos();
+		return rbmk.getWorld().getTileEntity(pos) == rbmk
+				&& 64.0D >= player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
 	}
 }

@@ -3,32 +3,30 @@ package com.hbm.inventory.container;
 import com.hbm.tileentity.network.TileEntityRadioTorchSender;
 
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 
 public class ContainerRadioTorchSender extends Container {
-	
-	private TileEntityRadioTorchSender diFurnace;
-	
-	BlockPos detectTarget = null;
-	EntityPlayerMP player;
-	
+
+	private final TileEntityRadioTorchSender torch;
+
 	public ContainerRadioTorchSender(EntityPlayer player, TileEntityRadioTorchSender tedf) {
-		if(player instanceof EntityPlayerMP)
-			this.player = (EntityPlayerMP) player;
-		diFurnace = tedf;
+		this.torch = tedf;
 	}
-	
-	
+
 	@Override
-	public ItemStack transferStackInSlot(EntityPlayer p_82846_1_, int p_82846_2_) {
+	public ItemStack transferStackInSlot(EntityPlayer playerIn, int index) {
 		return ItemStack.EMPTY;
-    }
+	}
 
 	@Override
 	public boolean canInteractWith(EntityPlayer player) {
-		return true;
+		if (torch == null || torch.isInvalid() || torch.getWorld() == null) {
+			return false;
+		}
+		BlockPos pos = torch.getPos();
+		return torch.getWorld().getTileEntity(pos) == torch
+				&& 64.0D >= player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
 	}
 }

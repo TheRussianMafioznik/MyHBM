@@ -1,6 +1,6 @@
 package com.hbm.inventory.container;
 
-import com.hbm.inventory.SlotMachineOutput;
+import com.hbm.inventory.SlotBattery;
 import com.hbm.tileentity.machine.TileEntityMachinePlasmaHeater;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -8,65 +8,57 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.items.SlotItemHandler;
 
 public class ContainerPlasmaHeater extends Container {
 
-	private TileEntityMachinePlasmaHeater microwave;
+	private final TileEntityMachinePlasmaHeater microwave;
 
 	public ContainerPlasmaHeater(InventoryPlayer invPlayer, TileEntityMachinePlasmaHeater tedf) {
-
 		microwave = tedf;
 
-		this.addSlotToContainer(new SlotItemHandler(tedf.inventory, 0, 8, 53));
+		this.addSlotToContainer(new SlotBattery(tedf.inventory, 0, 8, 53));
 
-		for(int i = 0; i < 3; i++)
-		{
-			for(int j = 0; j < 9; j++)
-			{
+		for (int i = 0; 3 > i; i++) {
+			for (int j = 0; 9 > j; j++) {
 				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
 			}
 		}
 
-		for(int i = 0; i < 9; i++)
-		{
+		for (int i = 0; 9 > i; i++) {
 			this.addSlotToContainer(new Slot(invPlayer, i, 8 + i * 18, 142));
 		}
 	}
 
 	@Override
-    public ItemStack transferStackInSlot(EntityPlayer p_82846_1_, int par2)
-    {
-		ItemStack var3 = ItemStack.EMPTY;
-		Slot var4 = (Slot) this.inventorySlots.get(par2);
+	public ItemStack transferStackInSlot(EntityPlayer player, int index) {
+		ItemStack copy = ItemStack.EMPTY;
+		Slot slot = this.inventorySlots.get(index);
 
-		if (var4 != null && var4.getHasStack())
-		{
-			ItemStack var5 = var4.getStack();
-			var3 = var5.copy();
+		if (slot != null && slot.getHasStack()) {
+			ItemStack stack = slot.getStack();
+			copy = stack.copy();
 
-            if (par2 <= 4) {
-				if (!this.mergeItemStack(var5, 5, this.inventorySlots.size(), true))
-				{
+			if (index == 0) {
+				if (!this.mergeItemStack(stack, 1, this.inventorySlots.size(), true)) {
 					return ItemStack.EMPTY;
 				}
-			} else {
-				if (!this.mergeItemStack(var5, 0, 1, true))
-					return ItemStack.EMPTY;
+			} else if (!this.mergeItemStack(stack, 0, 1, false)) {
+				return ItemStack.EMPTY;
 			}
 
-			if (var5.isEmpty())
-			{
-				var4.putStack(ItemStack.EMPTY);
+			if (stack.isEmpty()) {
+				slot.putStack(ItemStack.EMPTY);
+			} else {
+				slot.onSlotChanged();
 			}
-			else
-			{
-				var4.onSlotChanged();
+
+			if (stack.getCount() == copy.getCount()) {
+				return ItemStack.EMPTY;
 			}
 		}
 
-		return var3;
-    }
+		return copy;
+	}
 
 	@Override
 	public boolean canInteractWith(EntityPlayer player) {

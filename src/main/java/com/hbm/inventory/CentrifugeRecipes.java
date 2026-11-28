@@ -1,12 +1,42 @@
 package com.hbm.inventory;
 
+import static com.hbm.inventory.OreDictManager.AL;
+import static com.hbm.inventory.OreDictManager.ASBESTOS;
+import static com.hbm.inventory.OreDictManager.BE;
+import static com.hbm.inventory.OreDictManager.CINNABAR;
+import static com.hbm.inventory.OreDictManager.CO;
+import static com.hbm.inventory.OreDictManager.COAL;
+import static com.hbm.inventory.OreDictManager.CU;
+import static com.hbm.inventory.OreDictManager.DIAMOND;
+import static com.hbm.inventory.OreDictManager.EMERALD;
+import static com.hbm.inventory.OreDictManager.F;
+import static com.hbm.inventory.OreDictManager.GOLD;
+import static com.hbm.inventory.OreDictManager.IRON;
+import static com.hbm.inventory.OreDictManager.KNO;
+import static com.hbm.inventory.OreDictManager.LAPIS;
+import static com.hbm.inventory.OreDictManager.LI;
+import static com.hbm.inventory.OreDictManager.LIGNITE;
+import static com.hbm.inventory.OreDictManager.PB;
+import static com.hbm.inventory.OreDictManager.PU;
+import static com.hbm.inventory.OreDictManager.P_RED;
+import static com.hbm.inventory.OreDictManager.QUARTZ;
+import static com.hbm.inventory.OreDictManager.RAREEARTH;
+import static com.hbm.inventory.OreDictManager.REDSTONE;
+import static com.hbm.inventory.OreDictManager.S;
+import static com.hbm.inventory.OreDictManager.SA326;
+import static com.hbm.inventory.OreDictManager.SRN;
+import static com.hbm.inventory.OreDictManager.STAR;
+import static com.hbm.inventory.OreDictManager.TH232;
+import static com.hbm.inventory.OreDictManager.TI;
+import static com.hbm.inventory.OreDictManager.U;
+import static com.hbm.inventory.OreDictManager.W;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map.Entry;
 
-import static com.hbm.inventory.OreDictManager.*;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.items.ModItems;
@@ -18,7 +48,6 @@ import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.client.model.b3d.B3DModel.Bone;
 import net.minecraftforge.oredict.OreDictionary;
 
 public class CentrifugeRecipes {
@@ -260,10 +289,8 @@ public class CentrifugeRecipes {
 		recipes.put(CO.crystal(), new ItemStack[] { new ItemStack(ModItems.powder_cobalt, 2), new ItemStack(ModItems.powder_iron, 3), new ItemStack(ModItems.powder_copper, 3), new ItemStack(ModItems.powder_lithium_tiny, 1) });
 		recipes.put(ASBESTOS.crystal(), new ItemStack[] { new ItemStack(ModItems.powder_asbestos, 2), new ItemStack(ModItems.powder_asbestos, 2), new ItemStack(ModItems.powder_boron_tiny, 1), new ItemStack(Blocks.GRAVEL, 1) });
 
-		for(Entry<Integer, String> entry : BedrockOreRegistry.oreIndexes.entrySet()) {
-			int oreMeta = entry.getKey();
-			String oreName = entry.getValue();
- 			recipes.put(new ComparableStack(ModItems.ore_bedrock, 1, oreMeta), new ItemStack[] { 
+				for(int oreMeta : BedrockOreRegistry.oreIndexes.keySet()) {
+			recipes.put(new ComparableStack(ModItems.ore_bedrock, 1, oreMeta), new ItemStack[] { 
 				new ItemStack(ModItems.ore_bedrock_centrifuged, 1, oreMeta), 
 				new ItemStack(ModItems.ore_bedrock_centrifuged, 1, oreMeta), 
 				new ItemStack(Blocks.GRAVEL, 1),
@@ -312,20 +339,18 @@ public class CentrifugeRecipes {
 	}
 	
 	public static ItemStack[] getOutput(ItemStack stack) {
-		
-		if(stack == null || stack.getItem() == null)
+		if(stack == null || stack.isEmpty())
 			return null;
 	
 		ComparableStack comp = new ComparableStack(stack.getItem(), 1, stack.getItemDamage());
-		if(recipes.containsKey(comp))
-			return RecipesCommon.copyStackArray(recipes.get(comp));
+		ItemStack[] direct = recipes.get(comp);
+		if(direct != null)
+			return RecipesCommon.copyStackArray(direct);
 		
-		String[] dictKeys = comp.getDictKeys();
-		
-		for(String key : dictKeys) {
-
-			if(recipes.containsKey(key))
-				return RecipesCommon.copyStackArray(recipes.get(key));
+		for(String key : comp.getDictKeys()) {
+			ItemStack[] oreOut = recipes.get(key);
+			if(oreOut != null)
+				return RecipesCommon.copyStackArray(oreOut);
 		}
 		
 		return null;
@@ -334,10 +359,9 @@ public class CentrifugeRecipes {
 	public static List<CentrifugeRecipe> getCentrifugeRecipes() {
 		if(centrifugeRecipes != null)
 			return centrifugeRecipes;
-		centrifugeRecipes = new ArrayList<CentrifugeRecipe>();
+		centrifugeRecipes = new ArrayList<>();
 		
 		for(Entry<Object, ItemStack[]> entry : CentrifugeRecipes.recipes.entrySet()) {
-			
 			if(entry.getKey() instanceof String) {
 				List<ItemStack> ingredients = OreDictionary.getOres((String)entry.getKey());
 				centrifugeRecipes.add(new CentrifugeRecipe(ingredients, Arrays.asList(entry.getValue())));

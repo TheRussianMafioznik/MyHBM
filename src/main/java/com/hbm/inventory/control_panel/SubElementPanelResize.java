@@ -1,26 +1,22 @@
 package com.hbm.inventory.control_panel;
 
+import org.lwjgl.opengl.GL11;
+
 import com.hbm.lib.RefStrings;
-import com.hbm.main.ResourceManager;
-import com.hbm.render.RenderHelper;
+
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.client.config.*;
-import org.lwjgl.opengl.GL11;
+import net.minecraftforge.fml.client.config.GuiSlider;
 
-import java.util.ArrayList;
-import java.util.List;
-
-// placeholder gui until i make something better
 public class SubElementPanelResize extends SubElement {
 
-    public static ResourceLocation bg_tex = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_base.png");
-    public static ResourceLocation black_shit = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_resize_grid.png");
-    public static ResourceLocation smol_gridz = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/resize_grids.png");
+    public static final ResourceLocation bg_tex = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_base.png");
+    public static final ResourceLocation black_shit = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/gui_resize_grid.png");
+    public static final ResourceLocation smol_gridz = new ResourceLocation(RefStrings.MODID + ":textures/gui/control_panel/resize_grids.png");
 
     GuiButton back;
     GuiSlider a_offset;
@@ -30,67 +26,87 @@ public class SubElementPanelResize extends SubElement {
     GuiSlider panel_height;
     GuiSlider panel_angle;
 
-    public SubElementPanelResize(GuiControlEdit gui){
+    public SubElementPanelResize(GuiControlEdit gui) {
         super(gui);
     }
 
     @Override
-    protected void initGui(){
-        int cX = gui.width/2;
-        int cY = gui.height/2;
+    protected void initGui() {
+        int cX = gui.width / 2;
+        int top = gui.getGuiTop();
 
-        back = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft()+7, gui.getGuiTop()+13, 30, 20, "Back"));
-        a_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, gui.getGuiTop()+47, 80, 15, "A ", "", 0, 100, gui.control.panel.a_off*100, false, true));
-        b_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, gui.getGuiTop()+47+20, 80, 15, "B ", "", 0, 100, gui.control.panel.b_off*100, false, true));
-        c_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, gui.getGuiTop()+47+40, 80, 15, "C ", "", 0, 100, gui.control.panel.c_off*100, false, true));
-        d_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, gui.getGuiTop()+47+60, 80, 15, "D ", "", 0, 100, gui.control.panel.d_off*100, false, true));
-        panel_height = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, 194, 80, 15, "Height ", "", 0, 100, gui.control.panel.height*100, false, true));
-        panel_angle = gui.addButton(new GuiSlider(gui.currentButtonId(), cX+18, 214, 80, 15, "Angle ", "", -45, 45, Math.toDegrees(gui.control.panel.angle), false, true));
+        back = gui.addButton(new GuiButton(gui.currentButtonId(), gui.getGuiLeft() + 7, top + 13, 30, 20, "Back"));
+        a_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 47, 80, 15, "A ", "", 0, 100, gui.control.panel.a_off * 100, false, true));
+        b_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 67, 80, 15, "B ", "", 0, 100, gui.control.panel.b_off * 100, false, true));
+        c_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 87, 80, 15, "C ", "", 0, 100, gui.control.panel.c_off * 100, false, true));
+        d_offset = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 107, 80, 15, "D ", "", 0, 100, gui.control.panel.d_off * 100, false, true));
+        panel_height = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 146, 80, 15, "Height ", "", 0, 100, gui.control.panel.height * 100, false, true));
+        panel_angle = gui.addButton(new GuiSlider(gui.currentButtonId(), cX + 18, top + 166, 80, 15, "Angle ", "", -45, 45, Math.toDegrees(gui.control.panel.angle), false, true));
 
         super.initGui();
     }
 
-    @Override
-    protected void drawScreen(){
-        int cX = gui.width/2;
-        int cY = gui.height/2;
+    private static void addQuad(BufferBuilder buf, float x, float y, float w, float h, float r, float g, float b) {
+        buf.pos(x, y + h, 0).color(r, g, b, 1.0F).endVertex();
+        buf.pos(x + w, y + h, 0).color(r, g, b, 1.0F).endVertex();
+        buf.pos(x + w, y, 0).color(r, g, b, 1.0F).endVertex();
+        buf.pos(x, y, 0).color(r, g, b, 1.0F).endVertex();
+    }
 
+    @Override
+    protected void drawScreen() {
+        ControlPanel panel = gui.control.panel;
         int minX = gui.getGuiLeft() + 38;
         int maxX = gui.getGuiLeft() + 111;
         int minY = gui.getGuiTop() + 56;
         int maxY = gui.getGuiTop() + 129;
-        int minY_2 = gui.getGuiTop() + 146 - 1;
+        int minY_2 = gui.getGuiTop() + 145;
         int maxY_2 = gui.getGuiTop() + 219;
 
-        int box_len = maxX-minX;
-        int height0 = (int) (box_len*ControlPanel.getSlopeHeightFromZ(gui.control.panel.a_off, gui.control.panel.height, -gui.control.panel.angle)-1);
-        int height1 = (int) (box_len*ControlPanel.getSlopeHeightFromZ(1-gui.control.panel.c_off, gui.control.panel.height, -gui.control.panel.angle)-1);
+        int box_len = maxX - minX;
+        int height0 = (int) (box_len * ControlPanel.getSlopeHeightFromZ(panel.a_off, panel.height, -panel.angle) - 1);
+        int height1 = (int) (box_len * ControlPanel.getSlopeHeightFromZ(1 - panel.c_off, panel.height, -panel.angle) - 1);
+
+        float topLeftX = minX + panel.d_off * box_len;
+        float topRightX = maxX - panel.b_off * box_len;
+        float topTopY = minY + panel.a_off * box_len;
+        float topBotY = maxY - panel.c_off * box_len;
+
+        float sideLeftX = minX + panel.a_off * box_len;
+        float sideRightX = maxX - panel.c_off * box_len;
 
         GlStateManager.disableLighting();
-        gui.mc.getTextureManager().bindTexture(ResourceManager.white);
-        // top view
-        RenderHelper.drawGuiRectColor(minX+gui.control.panel.d_off*box_len, minY+gui.control.panel.a_off*box_len, 0, 0, (maxX-gui.control.panel.b_off*box_len)-(minX+gui.control.panel.d_off*box_len), 1, 1, 1, 1F, .2F, .2F, 1F);
-        RenderHelper.drawGuiRectColor(maxX-gui.control.panel.b_off*box_len-1, minY+gui.control.panel.a_off*box_len, 0, 0, 1, (maxY-gui.control.panel.c_off*box_len)-(minY+gui.control.panel.a_off*box_len), 1, 1, 1F, 1F, 1F, 1F);
-        RenderHelper.drawGuiRectColor(minX+gui.control.panel.d_off*box_len, maxY-gui.control.panel.c_off*box_len-1, 0, 0, (maxX-gui.control.panel.b_off*box_len)-(minX+gui.control.panel.d_off*box_len), 1, 1, 1, .2F, 1F, .2F, 1F);
-        RenderHelper.drawGuiRectColor(minX+gui.control.panel.d_off*box_len, minY+gui.control.panel.a_off*box_len, 0, 0, 1, (maxY-gui.control.panel.c_off*box_len)-(minY+gui.control.panel.a_off*box_len), 1, 1, 1F, 1F, 1F, 1F);
-        // side view
-        RenderHelper.drawGuiRectColor(maxX-gui.control.panel.c_off*box_len-1, minY_2+(box_len-height1), 0, 0, 1, height1, 1, 1, .2F, 1F, .2F, 1F);
-        RenderHelper.drawGuiRectColor(minX+gui.control.panel.a_off*box_len, maxY_2-1, 0, 0, (maxX-gui.control.panel.c_off*box_len)-(minX+gui.control.panel.a_off*box_len), 1, 1, 1, 1, 1, 1, 1F);
-        RenderHelper.drawGuiRectColor(minX+gui.control.panel.a_off*box_len, minY_2+(box_len-height0), 0, 0, 1, height0, 1, 1, 1F, .2F, .2F, 1F);
-        // side view slope
         GlStateManager.disableTexture2D();
+
+        Tessellator tes = Tessellator.getInstance();
+        BufferBuilder buf = tes.getBuffer();
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+
+        // top view
+        addQuad(buf, topLeftX, topTopY, topRightX - topLeftX, 1, 1.0F, 0.2F, 0.2F);
+        addQuad(buf, topRightX - 1, topTopY, 1, topBotY - topTopY, 1.0F, 1.0F, 1.0F);
+        addQuad(buf, topLeftX, topBotY - 1, topRightX - topLeftX, 1, 0.2F, 1.0F, 0.2F);
+        addQuad(buf, topLeftX, topTopY, 1, topBotY - topTopY, 1.0F, 1.0F, 1.0F);
+
+        // side view
+        addQuad(buf, sideRightX - 1, minY_2 + (box_len - height1), 1, height1, 0.2F, 1.0F, 0.2F);
+        addQuad(buf, sideLeftX, maxY_2 - 1, sideRightX - sideLeftX, 1, 1.0F, 1.0F, 1.0F);
+        addQuad(buf, sideLeftX, minY_2 + (box_len - height0), 1, height0, 1.0F, 0.2F, 0.2F);
+
+        tes.draw();
+
+        // side view slope
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.glLineWidth(3);
         GL11.glEnable(GL11.GL_LINE_SMOOTH);
-        Tessellator.getInstance().getBuffer().begin(GL11.GL_LINES, DefaultVertexFormats.POSITION);
-        BufferBuilder buf = Tessellator.getInstance().getBuffer();
-        buf.pos(minX+gui.control.panel.a_off*box_len, minY_2+(box_len-height0), 0).endVertex();
-        buf.pos(maxX-gui.control.panel.c_off*box_len, minY_2+(box_len-height1), 0).endVertex();
-        Tessellator.getInstance().draw();
+        buf.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION);
+        buf.pos(sideLeftX, minY_2 + (box_len - height0), 0).endVertex();
+        buf.pos(sideRightX, minY_2 + (box_len - height1), 0).endVertex();
+        tes.draw();
         GL11.glDisable(GL11.GL_LINE_SMOOTH);
         GlStateManager.glLineWidth(2);
-        GlStateManager.enableTexture2D();
 
+        GlStateManager.enableTexture2D();
         GlStateManager.enableLighting();
     }
 
@@ -111,10 +127,9 @@ public class SubElementPanelResize extends SubElement {
         float angle = (float) Math.toRadians(panel_angle.getValueInt());
 
         float height0 = ControlPanel.getSlopeHeightFromZ(a_off, height, -angle);
-        float height1 = ControlPanel.getSlopeHeightFromZ(1-c_off, height, -angle);
+        float height1 = ControlPanel.getSlopeHeightFromZ(1 - c_off, height, -angle);
 
-        // lazy
-        if (((1-c_off) > a_off) && ((1-b_off) > d_off) && ((Math.max(height0, height1) <= 1)) && ((Math.min(height0, height1) >= -0.01))) {
+        if (((1 - c_off) > a_off) && ((1 - b_off) > d_off) && (Math.max(height0, height1) <= 1) && (Math.min(height0, height1) >= -0.01)) {
             gui.control.panel.a_off = a_off;
             gui.control.panel.b_off = b_off;
             gui.control.panel.c_off = c_off;
@@ -149,7 +164,7 @@ public class SubElementPanelResize extends SubElement {
     }
 
     @Override
-    protected void enableButtons(boolean enable){
+    protected void enableButtons(boolean enable) {
         back.visible = enable;
         back.enabled = enable;
         a_offset.visible = enable;

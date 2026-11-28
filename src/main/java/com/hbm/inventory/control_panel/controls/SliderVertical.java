@@ -1,27 +1,40 @@
 package com.hbm.inventory.control_panel.controls;
 
-import com.hbm.inventory.control_panel.*;
-import com.hbm.inventory.control_panel.nodes.*;
-import com.hbm.main.ResourceManager;
-import com.hbm.render.amlfrom1710.IModelCustom;
-import com.hbm.render.amlfrom1710.Tessellator;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.item.EnumDyeColor;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.lwjgl.opengl.GL11;
+
+import com.hbm.inventory.control_panel.Control;
+import com.hbm.inventory.control_panel.ControlEvent;
+import com.hbm.inventory.control_panel.ControlPanel;
+import com.hbm.inventory.control_panel.DataValue;
+import com.hbm.inventory.control_panel.DataValueFloat;
+import com.hbm.inventory.control_panel.NodeSystem;
+import com.hbm.inventory.control_panel.nodes.NodeConditional;
+import com.hbm.inventory.control_panel.nodes.NodeGetVar;
+import com.hbm.inventory.control_panel.nodes.NodeInput;
+import com.hbm.inventory.control_panel.nodes.NodeMath;
+import com.hbm.inventory.control_panel.nodes.NodeSetVar;
+import com.hbm.main.ResourceManager;
+import com.hbm.render.amlfrom1710.IModelCustom;
+import com.hbm.render.amlfrom1710.Tessellator;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
 public class SliderVertical extends Control {
+
+    private static final float[] SIZE = new float[] { 0.8125F, 2.3125F, 0.31F };
+    private static final List<String> OUT_EVENTS = Collections.singletonList("ctrl_press");
+    private static final String[] LIGHT_PARTS = new String[] { "light0", "light1", "light2", "light3", "light4", "light5" };
 
     public SliderVertical(String name, ControlPanel panel) {
         super(name, panel);
@@ -35,10 +48,11 @@ public class SliderVertical extends Control {
 
     @Override
     public float[] getSize() {
-        return new float[] {0.8125F, 2.3125F, .31F};
+        return SIZE;
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void render() {
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Minecraft.getMinecraft().getTextureManager().bindTexture(ResourceManager.ctrl_slider_vertical_tex);
@@ -56,8 +70,8 @@ public class SliderVertical extends Control {
         GlStateManager.disableTexture2D();
 
         tes.startDrawing(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
-        tes.setTranslation(posX, 0, posY-(.3125F*position));
-        tes.setColorRGBA_F(51/255F, 51/255F, 51/255F, 1);
+        tes.setTranslation(posX, 0, posY - (0.3125F * position));
+        tes.setColorRGBA_F(51 / 255F, 51 / 255F, 51 / 255F, 1);
         model.tessellatePart(tes, "slider");
         tes.draw();
 
@@ -66,13 +80,13 @@ public class SliderVertical extends Control {
 
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
 
-        for (int i=0; i<=position; i++) {
-            tes.startDrawing(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
-            tes.setTranslation(posX, 0, posY);
-            tes.setColorRGBA_F(0, 1, 0, 1);
-            model.tessellatePart(tes, "light"+i);
-            tes.draw();
+        tes.startDrawing(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+        tes.setTranslation(posX, 0, posY);
+        tes.setColorRGBA_F(0, 1, 0, 1);
+        for (int i = 0; position >= i; i++) {
+            model.tessellatePart(tes, LIGHT_PARTS[i]);
         }
+        tes.draw();
 
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lX, lY);
         GlStateManager.enableTexture2D();
@@ -93,7 +107,7 @@ public class SliderVertical extends Control {
 
     @Override
     public List<String> getOutEvents() {
-        return Collections.singletonList("ctrl_press");
+        return OUT_EVENTS;
     }
 
     @Override
@@ -131,5 +145,4 @@ public class SliderVertical extends Control {
     public Control newControl(ControlPanel panel) {
         return new SliderVertical(name, panel);
     }
-
 }

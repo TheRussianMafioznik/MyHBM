@@ -3,18 +3,16 @@ package com.hbm.inventory.gui;
 import com.hbm.inventory.container.ContainerCraneUnboxer;
 import com.hbm.lib.RefStrings;
 import com.hbm.tileentity.network.TileEntityCraneUnboxer;
-import net.minecraft.client.Minecraft;
+
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
 
 public class GUICraneUnboxer extends GuiInfoContainer {
 
-    private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_unboxer.png");
-    private TileEntityCraneUnboxer unboxer;
+    private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crane_unboxer.png");
+    private final TileEntityCraneUnboxer unboxer;
 
     public GUICraneUnboxer(InventoryPlayer invPlayer, TileEntityCraneUnboxer tedf) {
         super(new ContainerCraneUnboxer(invPlayer, tedf));
@@ -40,8 +38,8 @@ public class GUICraneUnboxer extends GuiInfoContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float interp, int i, int j) {
         super.drawDefaultBackground();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        this.mc.getTextureManager().bindTexture(texture);
         drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
     }
 }

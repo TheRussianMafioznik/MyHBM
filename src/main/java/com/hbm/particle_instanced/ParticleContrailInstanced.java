@@ -1,7 +1,6 @@
 package com.hbm.particle_instanced;
 
 import java.nio.ByteBuffer;
-import java.util.Random;
 
 import com.hbm.main.ModEventHandlerClient;
 
@@ -11,32 +10,32 @@ import net.minecraft.world.World;
 public class ParticleContrailInstanced extends ParticleInstanced {
 
 	private int age = 0;
-	private int maxAge;
-	private float scale;
-	private float[] vals = new float[4*6];
+	private final int maxAge;
+	private final float scale;
+	private final float[] vals = new float[3 * 6];
 	private boolean doFlames = false;
-	private static float flameRed;
-	private static float flameGreen;
-	private static float flameBlue;
-	private static float lowRed;
-	private static float lowGreen;
-	private static float lowBlue;
+	private float flameRed;
+	private float flameGreen;
+	private float flameBlue;
+	private float lowRed;
+	private float lowGreen;
+	private float lowBlue;
 
-	
 	public ParticleContrailInstanced(World worldIn, double posXIn, double posYIn, double posZIn) {
 		super(worldIn, posXIn, posYIn, posZIn);
 		this.particleTexture = ModEventHandlerClient.contrail;
-		maxAge = 100 + rand.nextInt(20);
+		this.maxAge = 100 + rand.nextInt(20);
 
-		this.particleRed = this.particleGreen = this.particleBlue = 0;
+		this.lowRed = this.lowGreen = this.lowBlue = 0F;
+		this.particleRed = this.particleGreen = this.particleBlue = 0F;
 		this.scale = 1F;
 		initVals();
 	}
-	
+
 	public ParticleContrailInstanced(World worldIn, double posXIn, double posYIn, double posZIn, float red, float green, float blue, float scale) {
 		super(worldIn, posXIn, posYIn, posZIn);
 		this.particleTexture = ModEventHandlerClient.contrail;
-		maxAge = 100 + rand.nextInt(20);
+		this.maxAge = 100 + rand.nextInt(20);
 
 		this.lowRed = red;
 		this.lowGreen = green;
@@ -54,22 +53,21 @@ public class ParticleContrailInstanced extends ParticleInstanced {
 
 		this.doFlames = true;
 	}
-	
-	public void initVals(){
-		Random urandom = new Random(this.hashCode());
-		for(int i = 0; i < 6; i ++){
-			//The three random values that are added to the position when rendering
-			vals[i*4] = (float) (urandom.nextGaussian()*0.5F);
-			vals[i*4+1] = (float) (urandom.nextGaussian()*0.5F);
-			vals[i*4+2] = (float) (urandom.nextGaussian()*0.5F);
+
+	public void initVals() {
+		for (int i = 0; i < 6; i++) {
+			vals[i * 3] = (float) (this.rand.nextGaussian() * 0.5F);
+			vals[i * 3 + 1] = (float) (this.rand.nextGaussian() * 0.5F);
+			vals[i * 3 + 2] = (float) (this.rand.nextGaussian() * 0.5F);
 		}
 	}
-	public void setMotion(double x, double y, double z){
+
+	public void setMotion(double x, double y, double z) {
 		this.motionX = x;
 		this.motionY = y;
 		this.motionZ = z;
 	}
-	
+
 	@Override
 	public void onUpdate() {
 		this.prevPosX = this.posX;
@@ -79,91 +77,83 @@ public class ParticleContrailInstanced extends ParticleInstanced {
 
 		this.age++;
 
-		if (this.age == this.maxAge) {
+		if (this.age >= this.maxAge) {
 			this.setExpired();
 		}
 		this.motionX *= 0.91D;
 		this.motionY *= 0.91D;
 		this.motionZ *= 0.91D;
-		
-        this.move(this.motionX, this.motionY, this.motionZ);
+
+		this.move(this.motionX, this.motionY, this.motionZ);
 	}
 
-	private byte getColor(int index){
-		float pColor = 0;
-		if(index == 0){
-			if(doFlames){
-				pColor = this.lowRed + (this.flameRed-this.lowRed)*particleAlpha*0.1F;
-			} else {
-				pColor = this.lowRed;
-			}
+	private byte computeColor(int index) {
+		float pColor = 0F;
+		if (index == 0) {
+			pColor = doFlames ? this.lowRed + (this.flameRed - this.lowRed) * particleAlpha * 0.1F : this.lowRed;
 			this.particleRed = pColor;
-		} else if(index == 1){
-			if(doFlames){
-				pColor = this.lowGreen + (this.flameGreen-this.lowGreen)*particleAlpha*0.1F;
-			} else {
-				pColor = this.lowGreen;
-			}
+		} else if (index == 1) {
+			pColor = doFlames ? this.lowGreen + (this.flameGreen - this.lowGreen) * particleAlpha * 0.1F : this.lowGreen;
 			this.particleGreen = pColor;
-		} else if(index == 2){
-			if(doFlames){
-				pColor = this.lowBlue + (this.flameBlue-this.lowBlue)*particleAlpha*0.1F;
-			} else {
-				pColor = this.lowBlue;
-			}
+		} else if (index == 2) {
+			pColor = doFlames ? this.lowBlue + (this.flameBlue - this.lowBlue) * particleAlpha * 0.1F : this.lowBlue;
 			this.particleBlue = pColor;
 		}
-		return (byte)(MathHelper.clamp(pColor, 0, 1)*255);
+		return (byte) (MathHelper.clamp(pColor, 0F, 1F) * 255F);
 	}
-	
+
 	@Override
 	public void addDataToBuffer(ByteBuffer buf, float partialTicks) {
-		float x = (float) ((this.prevPosX + (this.posX - this.prevPosX) * (double) partialTicks - interpPosX));
-		float y = (float) ((this.prevPosY + (this.posY - this.prevPosY) * (double) partialTicks - interpPosY));
-		float z = (float) ((this.prevPosZ + (this.posZ - this.prevPosZ) * (double) partialTicks - interpPosZ));
-		this.particleScale = (1-particleAlpha * particleAlpha)*4F * this.scale + 0.25F;
-		for(int ii = 0; ii < 6; ii++){
-			
-			buf.putFloat(x+vals[ii*4]);
-			buf.putFloat(y+vals[ii*4+1]);
-			buf.putFloat(z+vals[ii*4+2]);
-			
+		float x = (float) (this.prevPosX + (this.posX - this.prevPosX) * partialTicks - interpPosX);
+		float y = (float) (this.prevPosY + (this.posY - this.prevPosY) * partialTicks - interpPosY);
+		float z = (float) (this.prevPosZ + (this.posZ - this.prevPosZ) * partialTicks - interpPosZ);
+		this.particleScale = (1F - particleAlpha * particleAlpha) * 4F * this.scale + 0.25F;
+
+		float minU = this.particleTexture.getMinU();
+		float minV = this.particleTexture.getMinV();
+		float rangeU = this.particleTexture.getMaxU() - minU;
+		float rangeV = this.particleTexture.getMaxV() - minV;
+
+		byte r = computeColor(0);
+		byte g = computeColor(1);
+		byte b = computeColor(2);
+		byte a = (byte) (MathHelper.clamp(this.particleAlpha, 0F, 1F) * 255F);
+
+		for (int ii = 0; ii < 6; ii++) {
+			int base = ii * 3;
+			buf.putFloat(x + vals[base]);
+			buf.putFloat(y + vals[base + 1]);
+			buf.putFloat(z + vals[base + 2]);
+
 			buf.putFloat(this.particleScale);
-			
-			buf.putFloat(this.particleTexture.getMinU());
-			buf.putFloat(this.particleTexture.getMinV());
-			buf.putFloat(this.particleTexture.getMaxU()-this.particleTexture.getMinU());
-			buf.putFloat(this.particleTexture.getMaxV()-this.particleTexture.getMinV());
-			
-			byte r = getColor(0);
-			byte g = getColor(1);
-			byte b = getColor(2);
-			byte a = (byte) (this.particleAlpha*255);
+
+			buf.putFloat(minU);
+			buf.putFloat(minV);
+			buf.putFloat(rangeU);
+			buf.putFloat(rangeV);
+
 			buf.put(r);
 			buf.put(g);
 			buf.put(b);
 			buf.put(a);
-			
-			//int i = this.getBrightnessForRender(partialTicks);
-			//int j = i >> 16 & 65535;
-			//int k = i & 65535;
-			//Bruh I have no clue how these lightmap coords work. They don't seem to be like regular uvs.
+
 			buf.put((byte) 240);
 			buf.put((byte) 240);
 		}
 	}
-	
+
 	@Override
 	public int getFaceCount() {
 		return 6;
 	}
-	
+
 	@Override
-	public int getBrightnessForRender(float p_189214_1_) {
-		return (int)(240 * particleAlpha);
+	public int getBrightnessForRender(float partialTicks) {
+		return (int) (240 * particleAlpha);
 	}
 
+	@Override
 	public int getFXLayer() {
-        return 1;
-    }
+		return 1;
+	}
 }

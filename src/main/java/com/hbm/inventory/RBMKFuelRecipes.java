@@ -5,16 +5,15 @@ import java.util.Random;
 
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRBMKRod;
-import com.hbm.inventory.RecipesCommon.ComparableStack;
 
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 
 public class RBMKFuelRecipes {
-	public static Random rand = new Random();
-	public static LinkedHashMap<ItemStack, ItemStack> recipes = new LinkedHashMap<>();
-	
+
+	public static final Random rand = new Random();
+	public static final LinkedHashMap<ItemStack, ItemStack> recipes = new LinkedHashMap<>();
+
 	public static void registerRecipes() {
 		addRod(ModItems.rbmk_fuel_ueu);
 		addRod(ModItems.rbmk_fuel_meu);
@@ -51,31 +50,40 @@ public class RBMKFuelRecipes {
 		addRod(ModItems.rbmk_fuel_spk);
 	}
 
-	public static void addRod(ItemRBMKRod rod){
-		for(int e = 0; e<5; e++){
-			addRecipe(makeRBMKRod(rod, e, false), makeRBMKPellet(makeRBMKRod(rod, e, false)));
+	public static void addRod(ItemRBMKRod rod) {
+		if (rod == null || rod.pellet == null) {
+			return;
 		}
-		for(int e = 0; e<5; e++){
-			addRecipe(makeRBMKRod(rod, e, true), makeRBMKPellet(makeRBMKRod(rod, e, true)));
+		for (int e = 0; e < 5; e++) {
+			ItemStack inputNoXenon = makeRBMKRod(rod, e, false);
+			addRecipe(inputNoXenon, makeRBMKPellet(inputNoXenon));
+
+			ItemStack inputXenon = makeRBMKRod(rod, e, true);
+			addRecipe(inputXenon, makeRBMKPellet(inputXenon));
 		}
 	}
 
-	public static void addRecipe(ItemStack input, ItemStack output){
-		recipes.put(input, output);
+	public static void addRecipe(ItemStack input, ItemStack output) {
+		if (input != null && !input.isEmpty() && output != null && !output.isEmpty()) {
+			recipes.put(input, output);
+		}
 	}
 
-	public static ItemStack makeRBMKRod(ItemRBMKRod rod, int enrichment, boolean xenon){
+	public static ItemStack makeRBMKRod(ItemRBMKRod rod, int enrichment, boolean xenon) {
 		ItemStack fuelRod = new ItemStack(rod);
-		ItemRBMKRod.setCoreHeat(fuelRod, 20D+rand.nextDouble()*29.9D);
-		ItemRBMKRod.setHullHeat(fuelRod, 20D+rand.nextDouble()*29.9D);
-		ItemRBMKRod.setPoison(fuelRod, xenon ? 50D+rand.nextDouble()*50D : rand.nextDouble()*49.9D);
-		ItemRBMKRod.setYield(fuelRod, rod.yield * Math.min(0.99D, ((-enrichment-1)*0.2D + 1D + rand.nextDouble()*0.199D)));
+		ItemRBMKRod.setCoreHeat(fuelRod, 20D + rand.nextDouble() * 29.9D);
+		ItemRBMKRod.setHullHeat(fuelRod, 20D + rand.nextDouble() * 29.9D);
+		ItemRBMKRod.setPoison(fuelRod, xenon ? 50D + rand.nextDouble() * 50D : rand.nextDouble() * 49.9D);
+		ItemRBMKRod.setYield(fuelRod, rod.yield * Math.min(0.99D, ((-enrichment - 1) * 0.2D + 1D + rand.nextDouble() * 0.199D)));
 		return fuelRod;
 	}
 
-	public static ItemStack makeRBMKPellet(ItemStack rod){
-		ItemStack result = new ItemStack(((ItemRBMKRod)rod.getItem()).pellet, 8);
-		int enrichment = 4 - MathHelper.clamp((int)Math.ceil(ItemRBMKRod.getEnrichment(rod) * 5 - 1), 0, 4);
+	public static ItemStack makeRBMKPellet(ItemStack rod) {
+		if (rod == null || !(rod.getItem() instanceof ItemRBMKRod) || ((ItemRBMKRod) rod.getItem()).pellet == null) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack result = new ItemStack(((ItemRBMKRod) rod.getItem()).pellet, 8);
+		int enrichment = 4 - MathHelper.clamp((int) Math.ceil(ItemRBMKRod.getEnrichment(rod) * 5 - 1), 0, 4);
 		int meta = enrichment + (ItemRBMKRod.getPoisonLevel(rod) >= 0.5D ? 5 : 0);
 		result.setItemDamage(meta);
 		return result;

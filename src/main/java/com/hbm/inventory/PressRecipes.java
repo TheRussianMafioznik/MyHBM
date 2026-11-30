@@ -1,15 +1,18 @@
 package com.hbm.inventory;
 
+import static com.hbm.inventory.OreDictManager.*;
+
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-import static com.hbm.inventory.OreDictManager.*;
-import com.hbm.util.Tuple.Pair;
-import com.hbm.items.ModItems;
 import com.hbm.inventory.RecipesCommon.AStack;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.RecipesCommon.OreDictStack;
+import com.hbm.items.ModItems;
+import com.hbm.util.Tuple.Pair;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -17,12 +20,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.OreDictionary;
 
-//TODO: clean this shit up
-//Alcater: on it
-
 public class PressRecipes {
 
-	public static enum PressType {
+	public enum PressType {
 		NONE,
 		FLAT,
 		PLATE,
@@ -31,27 +31,28 @@ public class PressRecipes {
 		THREEFIFESEVEN,
 		FOURFOUR,
 		NINE,
-		FIVEZERO;
+		FIVEZERO
 	}
 
-	public static LinkedHashMap<Pair<PressType, AStack>, ItemStack> pressRecipes = new LinkedHashMap<Pair<PressType, AStack>, ItemStack>();
+	public static final LinkedHashMap<Pair<PressType, AStack>, ItemStack> pressRecipes = new LinkedHashMap<>();
 
-	public static void addRecipe(PressType stamp, AStack input, ItemStack output){
-		if(!input.getStackList().isEmpty())
-			pressRecipes.put(new Pair(stamp, input), output);
+	public static void addRecipe(PressType stamp, AStack input, ItemStack output) {
+		if (!input.getStackList().isEmpty()) {
+			pressRecipes.put(new Pair<>(stamp, input), output);
+		}
 	}
 
 	public static void registerOverrides() {
 		addRecipe(PressType.FLAT, new OreDictStack(COAL.dust()), new ItemStack(Items.COAL));
 		addRecipe(PressType.FLAT, new OreDictStack("dustQuartz"), new ItemStack(Items.QUARTZ));
-		addRecipe(PressType.FLAT, new OreDictStack(NETHERQUARTZ.dust()), new ItemStack(Items.QUARTZ)); 
-		addRecipe(PressType.FLAT, new OreDictStack(LAPIS.dust()), new ItemStack(Items.DYE, 1, 4)); 
-		addRecipe(PressType.FLAT, new OreDictStack(DIAMOND.dust()), new ItemStack(Items.DIAMOND)); 
-		addRecipe(PressType.FLAT, new OreDictStack(EMERALD.dust()), new ItemStack(Items.EMERALD)); 
-		addRecipe(PressType.FLAT, new ComparableStack(ModItems.pellet_coal), new ItemStack(Items.DIAMOND)); 
-		addRecipe(PressType.FLAT, new ComparableStack(ModItems.biomass), new ItemStack(ModItems.biomass_compressed)); 
-		addRecipe(PressType.FLAT, new ComparableStack(ModItems.powder_lignite), new ItemStack(ModItems.briquette_lignite)); 
-		addRecipe(PressType.FLAT, new ComparableStack(ModItems.meteorite_sword_reforged), new ItemStack(ModItems.meteorite_sword_hardened)); 
+		addRecipe(PressType.FLAT, new OreDictStack(NETHERQUARTZ.dust()), new ItemStack(Items.QUARTZ));
+		addRecipe(PressType.FLAT, new OreDictStack(LAPIS.dust()), new ItemStack(Items.DYE, 1, 4));
+		addRecipe(PressType.FLAT, new OreDictStack(DIAMOND.dust()), new ItemStack(Items.DIAMOND));
+		addRecipe(PressType.FLAT, new OreDictStack(EMERALD.dust()), new ItemStack(Items.EMERALD));
+		addRecipe(PressType.FLAT, new ComparableStack(ModItems.pellet_coal), new ItemStack(Items.DIAMOND));
+		addRecipe(PressType.FLAT, new ComparableStack(ModItems.biomass), new ItemStack(ModItems.biomass_compressed));
+		addRecipe(PressType.FLAT, new ComparableStack(ModItems.powder_lignite), new ItemStack(ModItems.briquette_lignite));
+		addRecipe(PressType.FLAT, new ComparableStack(ModItems.meteorite_sword_reforged), new ItemStack(ModItems.meteorite_sword_hardened));
 		addRecipe(PressType.FLAT, new OreDictStack("fuelCoke"), new ItemStack(ModItems.ingot_graphite));
 		addRecipe(PressType.FLAT, new OreDictStack("sugarcane"), new ItemStack(Items.PAPER, 2));
 		addRecipe(PressType.FLAT, new ComparableStack(Blocks.LOG, 1, 3), new ItemStack(ModItems.ball_resin, 1));
@@ -105,9 +106,7 @@ public class PressRecipes {
 		addRecipe(PressType.FIVEZERO, new ComparableStack(ModItems.assembly_calamity), new ItemStack(ModItems.ammo_50bmg));
 		addRecipe(PressType.FIVEZERO, new ComparableStack(ModItems.assembly_actionexpress), new ItemStack(ModItems.ammo_50ae));
 	}
-
-
-	public static PressType getStampType(Item stamp){
+	public static PressType getStampType(Item stamp) {
 		if (stamps_flat.contains(stamp)) {
 			return PressType.FLAT;
 		}
@@ -135,15 +134,15 @@ public class PressRecipes {
 		return PressType.NONE;
 	}
 
-	public static List<ItemStack> toStack(List<Item> iList){
-		List<ItemStack> i_stamps = new ArrayList<ItemStack>();
-		for(Item i : iList){
-			i_stamps.add(new ItemStack(i));
+	public static List<ItemStack> toStack(List<Item> iList) {
+		List<ItemStack> iStamps = new ArrayList<>(iList.size());
+		for (Item i : iList) {
+			iStamps.add(new ItemStack(i));
 		}
-		return i_stamps;
+		return iStamps;
 	}
 
-	public static List<ItemStack> getStampList(PressType pType){
+	public static List<ItemStack> getStampList(PressType pType) {
 		if (pType == PressType.FLAT) {
 			return toStack(stamps_flat);
 		}
@@ -168,113 +167,93 @@ public class PressRecipes {
 		if (pType == PressType.FIVEZERO) {
 			return toStack(stamps_50);
 		}
-		return new ArrayList();
+		return Collections.emptyList();
 	}
-	
-	
+
 	public static ItemStack getPressResult(ItemStack input, ItemStack stamp) {
-		if (input == null || stamp == null)
+		if (input == null || input.isEmpty() || stamp == null || stamp.isEmpty()) {
 			return null;
+		}
 
 		PressType pType = getStampType(stamp.getItem());
-		if(pType == PressType.NONE) return null;
+		if (pType == PressType.NONE) {
+			return null;
+		}
 
 		return getPressOutput(pType, input);
 	}
 
-	public static ItemStack getPressOutput(PressType pType, ItemStack input){
-		ItemStack outputItem = pressRecipes.get(new Pair(pType, new ComparableStack(input.getItem(), 1, input.getItemDamage())));
-		if(outputItem != null)
+	public static ItemStack getPressOutput(PressType pType, ItemStack input) {
+		ItemStack singleInput = new ItemStack(input.getItem(), 1, input.getItemDamage());
+		ItemStack outputItem = pressRecipes.get(new Pair<>(pType, new ComparableStack(singleInput)));
+		if (outputItem != null) {
 			return outputItem;
+		}
 
-		int[] ids = OreDictionary.getOreIDs(new ItemStack(input.getItem(), 1, input.getItemDamage()));
-		for(int id : ids) {
-
+		int[] ids = OreDictionary.getOreIDs(singleInput);
+		for (int id : ids) {
 			OreDictStack oreStack = new OreDictStack(OreDictionary.getOreName(id));
-			outputItem = pressRecipes.get(new Pair(pType, oreStack));
-			if(outputItem != null)
+			outputItem = pressRecipes.get(new Pair<>(pType, oreStack));
+			if (outputItem != null) {
 				return outputItem;
+			}
 		}
 		return null;
 	}
 
-	public static List<Item> stamps_flat = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_stone_flat);
-			add(ModItems.stamp_iron_flat);
-			add(ModItems.stamp_steel_flat);
-			add(ModItems.stamp_titanium_flat);
-			add(ModItems.stamp_obsidian_flat);
-			add(ModItems.stamp_schrabidium_flat);
-			add(ModItems.stamp_desh_flat);
-            add(ModItems.stamp_advanced_flat);
-		}
-	};
+	public static final List<Item> stamps_flat = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_stone_flat,
+			ModItems.stamp_iron_flat,
+			ModItems.stamp_steel_flat,
+			ModItems.stamp_titanium_flat,
+			ModItems.stamp_obsidian_flat,
+			ModItems.stamp_schrabidium_flat,
+			ModItems.stamp_desh_flat,
+			ModItems.stamp_advanced_flat));
 
-	public static List<Item> stamps_plate = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_stone_plate);
-			add(ModItems.stamp_iron_plate);
-			add(ModItems.stamp_steel_plate);
-			add(ModItems.stamp_titanium_plate);
-			add(ModItems.stamp_obsidian_plate);
-			add(ModItems.stamp_schrabidium_plate);
-			add(ModItems.stamp_desh_plate);
-            add(ModItems.stamp_advanced_plate);
-		}
-	};
+	public static final List<Item> stamps_plate = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_stone_plate,
+			ModItems.stamp_iron_plate,
+			ModItems.stamp_steel_plate,
+			ModItems.stamp_titanium_plate,
+			ModItems.stamp_obsidian_plate,
+			ModItems.stamp_schrabidium_plate,
+			ModItems.stamp_desh_plate,
+			ModItems.stamp_advanced_plate));
 
-	public static List<Item> stamps_wire = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_stone_wire);
-			add(ModItems.stamp_iron_wire);
-			add(ModItems.stamp_steel_wire);
-			add(ModItems.stamp_titanium_wire);
-			add(ModItems.stamp_obsidian_wire);
-			add(ModItems.stamp_schrabidium_wire);
-			add(ModItems.stamp_desh_wire);
-            add(ModItems.stamp_advanced_wire);
-		}
-	};
+	public static final List<Item> stamps_wire = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_stone_wire,
+			ModItems.stamp_iron_wire,
+			ModItems.stamp_steel_wire,
+			ModItems.stamp_titanium_wire,
+			ModItems.stamp_obsidian_wire,
+			ModItems.stamp_schrabidium_wire,
+			ModItems.stamp_desh_wire,
+			ModItems.stamp_advanced_wire));
 
-	public static List<Item> stamps_circuit = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_stone_circuit);
-			add(ModItems.stamp_iron_circuit);
-			add(ModItems.stamp_steel_circuit);
-			add(ModItems.stamp_titanium_circuit);
-			add(ModItems.stamp_obsidian_circuit);
-			add(ModItems.stamp_schrabidium_circuit);
-			add(ModItems.stamp_desh_circuit);
-            add(ModItems.stamp_advanced_circuit);
-		}
-	};
+	public static final List<Item> stamps_circuit = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_stone_circuit,
+			ModItems.stamp_iron_circuit,
+			ModItems.stamp_steel_circuit,
+			ModItems.stamp_titanium_circuit,
+			ModItems.stamp_obsidian_circuit,
+			ModItems.stamp_schrabidium_circuit,
+			ModItems.stamp_desh_circuit,
+			ModItems.stamp_advanced_circuit));
 
-	public static List<Item> stamps_357 = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_357);
-			add(ModItems.stamp_desh_357);
-		}
-	};
+	public static final List<Item> stamps_357 = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_357,
+			ModItems.stamp_desh_357));
 
-	public static List<Item> stamps_44 = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_44);
-			add(ModItems.stamp_desh_44);
-		}
-	};
+	public static final List<Item> stamps_44 = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_44,
+			ModItems.stamp_desh_44));
 
-	public static List<Item> stamps_9 = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_9);
-			add(ModItems.stamp_desh_9);
-		}
-	};
+	public static final List<Item> stamps_9 = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_9,
+			ModItems.stamp_desh_9));
 
-	public static List<Item> stamps_50 = new ArrayList<Item>() {
-		{
-			add(ModItems.stamp_50);
-			add(ModItems.stamp_desh_50);
-		}
-	};
+	public static final List<Item> stamps_50 = Collections.unmodifiableList(Arrays.asList(
+			ModItems.stamp_50,
+			ModItems.stamp_desh_50));
 }

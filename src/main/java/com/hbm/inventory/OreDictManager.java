@@ -1,44 +1,37 @@
 package com.hbm.inventory;
 
+import static com.hbm.blocks.ModBlocks.*;
+import static com.hbm.inventory.OreDictManager.DictFrame.*;
+import static com.hbm.inventory.OreNames.*;
+import static com.hbm.items.ModItems.*;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-
-//i love you
-import static com.hbm.items.ModItems.*;
-import static com.hbm.blocks.ModBlocks.*;
-import static com.hbm.inventory.OreDictManager.DictFrame.*;
-import static com.hbm.inventory.OreNames.*;
-
 
 import com.hbm.config.GeneralConfig;
 import com.hbm.hazard.HazardData;
 import com.hbm.hazard.HazardEntry;
 import com.hbm.hazard.HazardRegistry;
 import com.hbm.hazard.HazardSystem;
-import com.hbm.inventory.OreDictManager.DictFrame;
-import com.hbm.inventory.OreDictManager.DictGroup;
 import com.hbm.items.ItemEnums.EnumCokeType;
 import com.hbm.items.ItemEnums.EnumTarType;
 import com.hbm.main.MainRegistry;
-
-
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.OreDictionary.OreRegisterEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-//the more i optimize this, the more it starts looking like gregtech
 public class OreDictManager {
-	
+
 	/** Alternate, additional names for ore dict registration. Used mostly for DictGroups */
-	private static final HashMap<String, HashSet<String>> reRegistration = new HashMap();
+	private static final HashMap<String, HashSet<String>> reRegistration = new HashMap<>();
 
 	/*
 	 * Standard keys
@@ -58,7 +51,7 @@ public class OreDictManager {
 	public static final String KEY_SAPLING = "treeSapling";
 	public static final String KEY_SAND = "sand";
 	public static final String KEY_GRAVEL = "gravel";
-	
+
 	public static final String KEY_BLACK = "dyeBlack";
 	public static final String KEY_RED = "dyeRed";
 	public static final String KEY_GREEN = "dyeGreen";
@@ -140,39 +133,38 @@ public class OreDictManager {
 	 */
 	public static final DictFrame RAREEARTH = new DictFrame("RareEarth");
 	public static final DictFrame NITANIUM = new DictFrame("Nitanium");
-	/** TITANIUM */ 
+	/** TITANIUM */
 	public static final DictFrame TI = new DictFrame("Titanium");
-	/** COPPER */ 
+	/** COPPER */
 	public static final DictFrame CU = new DictFrame("Copper");
 	public static final DictFrame MINGRADE = new DictFrame("Mingrade");
 	public static final DictFrame ALLOY = new DictFrame("AdvancedAlloy");
-	/** TUNGSTEN */ 
+	/** TUNGSTEN */
 	public static final DictFrame W = new DictFrame("Tungsten");
-	/** ALUMINUM */ 
+	/** ALUMINUM */
 	public static final DictFrame AL = new DictFrame("Aluminum");
 	public static final DictFrame STEEL = new DictFrame("Steel");
-	/** TECHNETIUM STEEL */ 
+	/** TECHNETIUM STEEL */
 	public static final DictFrame TCALLOY = new DictFrame("TcAlloy");
 	/** CADMIUM STEEL */
 	public static final DictFrame CDALLOY = new DictFrame("CdAlloy");
 	public static final DictFrame PVC = new DictFrame("PVC");
 	public static final DictFrame POLYCARBONATE = new DictFrame("Polycarbonate");
-	/** LEAD */ 
+	/** LEAD */
 	public static final DictFrame PB = new DictFrame("Lead");
-	//public static final DictFrame BI = new DictFrame("Bismuth");
 	public static final DictFrame CD = new DictFrame("Cadmium");
 	public static final DictFrame AS = new DictFrame("Arsenic");
-	/** TANTALUM */ 
+	/** TANTALUM */
 	public static final DictFrame TA = new DictFrame("Tantalum");
 	public static final DictFrame SI = new DictFrame("Silicon");
 	public static final DictFrame COLTAN = new DictFrame("Coltan");
-	/** NIOBIUM */ 
+	/** NIOBIUM */
 	public static final DictFrame NB = new DictFrame("Niobium");
-	/** BERYLLIUM */ 
+	/** BERYLLIUM */
 	public static final DictFrame BE = new DictFrame("Beryllium");
-	/** COBALT */ 
+	/** COBALT */
 	public static final DictFrame CO = new DictFrame("Cobalt");
-	/** BORON */ 
+	/** BORON */
 	public static final DictFrame B = new DictFrame("Boron");
 	public static final DictFrame GRAPHITE = new DictFrame("Graphite");
 	public static final DictFrame DURA = new DictFrame("DuraSteel");
@@ -194,11 +186,11 @@ public class OreDictManager {
 	/*
 	 * DUST AND GEM ORES
 	 */
-	/** SULFUR */ 
+	/** SULFUR */
 	public static final DictFrame S = new DictFrame("Sulfur");
-	/** SALTPETER/NITER */ 
+	/** SALTPETER/NITER */
 	public static final DictFrame KNO = new DictFrame("Saltpeter");
-	/** FLUORITE */ 
+	/** FLUORITE */
 	public static final DictFrame F = new DictFrame("Fluorite");
 	public static final DictFrame LIGNITE = new DictFrame("Lignite");
 	public static final DictFrame COALCOKE = new DictFrame("CoalCoke");
@@ -211,11 +203,11 @@ public class OreDictManager {
 	public static final DictFrame MALACHITE = new DictFrame("Malachite");
 	public static final DictFrame SLAG = new DictFrame("Slag");
 	public static final DictFrame INFERNAL = new DictFrame("InfernalCoal");
-	
+
 	/*
 	 * HAZARDS, MISC
 	 */
-	/** LITHIUM */ 
+	/** LITHIUM */
 	public static final DictFrame LI = new DictFrame("Lithium");
 	/*
 	 * PHOSPHORUS
@@ -234,31 +226,31 @@ public class OreDictManager {
 	/*
 	 * RARE EARTHS
 	 */
-	/** LANTHANUM */ 
+	/** LANTHANUM */
 	public static final DictFrame LA = new DictFrame("Lanthanum");
-	/** ACTINIUM */ 
+	/** ACTINIUM */
 	public static final DictFrame AC = new DictFrame("Actinium");
-	/** ZIRCONIUM */ 
+	/** ZIRCONIUM */
 	public static final DictFrame ZR = new DictFrame("Zirconium");
-	/** NEODYMIUM */ 
+	/** NEODYMIUM */
 	public static final DictFrame ND = new DictFrame("Neodymium");
-	/** CERIUM */ 
+	/** CERIUM */
 	public static final DictFrame CE = new DictFrame("Cerium");
 	/*
 	 * NITAN
 	 */
-	/** IODINE */ 
+	/** IODINE */
 	public static final DictFrame I = new DictFrame("Iodine");
-	/** ASTATINE */ 
+	/** ASTATINE */
 	public static final DictFrame AT = new DictFrame("Astatine");
-	/** CAESIUM */ 
+	/** CAESIUM */
 	public static final DictFrame CS = new DictFrame("Caesium");
-	/** STRONTIUM */ 
+	/** STRONTIUM */
 	public static final DictFrame SR = new DictFrame("Strontium");
-	/** BROMINE */ 
+	/** BROMINE */
 	public static final DictFrame BR = new DictFrame("Bromine");
-	/** TENNESSINE */ 
-	public static final DictFrame TS = new DictFrame("Tennessine") ;
+	/** TENNESSINE */
+	public static final DictFrame TS = new DictFrame("Tennessine");
 	/*
 	 * FISSION FRAGMENTS
 	 */
@@ -267,14 +259,14 @@ public class OreDictManager {
 	public static final DictFrame XE135 = new DictFrame("Xenon135", "Xe135");
 	public static final DictFrame CS137 = new DictFrame("Caesium137", "Cs137");
 	public static final DictFrame AT209 = new DictFrame("Astatine209", "At209");
-	
+
 	/*
 	 * COLLECTIONS
 	 */
 	/** Any form of elastic polymer */
-	public static final DictGroup ANY_RUBBER = new DictGroup("AnyRubber", LATEX, RUBBER);	
+	public static final DictGroup ANY_RUBBER = new DictGroup("AnyRubber", LATEX, RUBBER);
 	/** Any post oil polymer like teflon ("polymer") or bakelite */
-	public static final DictGroup ANY_PLASTIC = new DictGroup("AnyPlastic", POLYMER, BAKELITE);		//using the Any prefix means that it's just the secondary prefix, and that shape prefixes are applicable
+	public static final DictGroup ANY_PLASTIC = new DictGroup("AnyPlastic", POLYMER, BAKELITE);
 	/** Any post nuclear steel like TCA or CDA */
 	public static final DictGroup ANY_RESISTANTALLOY = new DictGroup("AnyResistantAlloy", TCALLOY, CDALLOY);
 	public static final DictGroup ANY_HARDPLASTIC = new DictGroup("AnyHardPlastic", PVC, POLYCARBONATE);
@@ -287,26 +279,24 @@ public class OreDictManager {
 	/** Any higher tier high explosive (therefore excluding dynamite) like TNT */
 	public static final DictFrame ANY_HIGHEXPLOSIVE = new DictFrame("AnyHighexplosive");
 	public static final DictFrame ANY_COKE = new DictFrame("AnyCoke", "Coke");
-	public static final DictFrame ANY_CONCRETE = new DictFrame("Concrete");			//no any prefix means that any has to be appended with the any() or anys() getters, registering works with the any (i.e. no shape) setter
+	public static final DictFrame ANY_CONCRETE = new DictFrame("Concrete");
 	public static final DictGroup ANY_TAR = new DictGroup("Tar", KEY_OIL_TAR, KEY_COAL_TAR, KEY_CRACK_TAR);
-	/** Any special psot-RBMK gating material, namely bismuth and arsenic */
+	/** Any special post-RBMK gating material, namely bismuth and arsenic */
 	public static final DictFrame ANY_BISMOID = new DictFrame("AnyBismoid");
-	
-
 	// order: nugget billet ingot dust dustTiny block crystal plate gem ore oreNether
 	public static void registerOres() {
 
 		//VANILLA - Fixed
-		COAL 																																			.dust(powder_coal)		.dustSmall(powder_coal_tiny)								.gem(Items.COAL)	.crystal(crystal_coal);
-		IRON 																																			.dust(powder_iron)																						.crystal(crystal_iron)		.plate(plate_iron)			.ore(ore_gneiss_iron, cluster_iron, cluster_depth_iron);
-		GOLD 																																			.dust(powder_gold)																						.crystal(crystal_gold)		.plate(plate_gold)			.ore(ore_gneiss_gold);
+		COAL																																			.dust(powder_coal)		.dustSmall(powder_coal_tiny)								.gem(Items.COAL)	.crystal(crystal_coal);
+		IRON																																			.dust(powder_iron)																						.crystal(crystal_iron)		.plate(plate_iron)			.ore(ore_gneiss_iron, cluster_iron, cluster_depth_iron);
+		GOLD																																			.dust(powder_gold)																						.crystal(crystal_gold)		.plate(plate_gold)			.ore(ore_gneiss_gold);
 		LAPIS																																			.dust(powder_lapis)																						.crystal(crystal_lapis);
 		REDSTONE																																																												.crystal(crystal_redstone);
-		QUARTZ																																			.dust(powder_quartz)																.gem(Items.QUARTZ)  .crystal(crystal_quartz);
-		NETHERQUARTZ																																	.dust(powder_quartz)																.gem(Items.QUARTZ)  .crystal(crystal_quartz);
+		QUARTZ																																			.dust(powder_quartz)																.gem(Items.QUARTZ)	.crystal(crystal_quartz);
+		NETHERQUARTZ																																	.dust(powder_quartz)																.gem(Items.QUARTZ)	.crystal(crystal_quartz);
 		DIAMOND																																			.dust(powder_diamond)																					.crystal(crystal_diamond)								.ore(gravel_diamond);
 		EMERALD																																			.dust(powder_emerald);
-		
+
 		//Raw Elements
 		TI																													.ingot(ingot_titanium)		.dust(powder_titanium)									.block(block_titanium)							.crystal(crystal_titanium)		.plate(plate_titanium)	.ore(ore_titanium, cluster_titanium, cluster_depth_titanium, ore_meteor_titanium);
 		CU																													.ingot(ingot_copper)		.dust(powder_copper)									.block(block_copper)							.crystal(crystal_copper)		.plate(plate_copper)	.ore(ore_copper, cluster_copper, ore_gneiss_copper, ore_meteor_copper);
@@ -363,49 +353,12 @@ public class OreDictManager {
 		FIBER																												.ingot(ingot_fiberglass)															.block(block_fiberglass);
 		ASBESTOS	.asbestos(1F)																							.ingot(ingot_asbestos)		.dust(powder_asbestos)									.block(block_asbestos)							.crystal(crystal_asbestos)								.ore(ore_asbestos, ore_gneiss_asbestos, basalt_asbestos);
 		OSMIRIDIUM													.nugget(nugget_osmiridium)								.ingot(ingot_osmiridium)	.dust(powder_osmiridium)																				.crystal(crystal_osmiridium);
-		
+
 		//RADIOACTIVE Fuels
 		U		.rad(HazardRegistry.u)								.nugget(nugget_uranium)		.billet(billet_uranium)		.ingot(ingot_uranium)		.dust(powder_uranium)									.block(block_uranium)							.crystal(crystal_uranium)								.ore(ore_uranium, ore_uranium_scorched, ore_gneiss_uranium, ore_gneiss_uranium_scorched, ore_nether_uranium, ore_nether_uranium_scorched, ore_meteor_uranium)	.oreNether(ore_nether_uranium, ore_nether_uranium_scorched);
 		U233	.rad(HazardRegistry.u233)							.nugget(nugget_u233)		.billet(billet_u233)		.ingot(ingot_u233)																	.block(block_u233);
 		U235	.rad(HazardRegistry.u235)							.nugget(nugget_u235)		.billet(billet_u235)		.ingot(ingot_u235)																	.block(block_u235);
 		U238	.rad(HazardRegistry.u238)							.nugget(nugget_u238)		.billet(billet_u238)		.ingot(ingot_u238)																	.block(block_u238);
-		TH232	.rad(HazardRegistry.th232)							.nugget(nugget_th232)		.billet(billet_th232)		.ingot(ingot_th232)			.dust(powder_thorium)									.block(block_thorium)							.crystal(crystal_thorium)								.ore(ore_thorium, ore_meteor_thorium);
-		PU		.rad(HazardRegistry.pu)								.nugget(nugget_plutonium)	.billet(billet_plutonium)	.ingot(ingot_plutonium)		.dust(powder_plutonium)									.block(block_plutonium)							.crystal(crystal_plutonium)								.ore(ore_nether_plutonium)	.oreNether(ore_nether_plutonium);
-		PURG	.rad(HazardRegistry.purg)							.nugget(nugget_pu_mix)		.billet(billet_pu_mix)		.ingot(ingot_pu_mix)																.block(block_pu_mix);
-		PU238	.rad(HazardRegistry.pu238)					.hot(3) .nugget(nugget_pu238)		.billet(billet_pu238)		.ingot(ingot_pu238)																	.block(block_pu238);
-		PU239	.rad(HazardRegistry.pu239)							.nugget(nugget_pu239)		.billet(billet_pu239)		.ingot(ingot_pu239)																	.block(block_pu239);
-		PU240	.rad(HazardRegistry.pu240)							.nugget(nugget_pu240)		.billet(billet_pu240)		.ingot(ingot_pu240)																	.block(block_pu240);
-		PU241	.rad(HazardRegistry.pu241)							.nugget(nugget_pu241)		.billet(billet_pu241)		.ingot(ingot_pu241);																//.block(block_pu241);
-		AM241	.rad(HazardRegistry.am241)							.nugget(nugget_am241)		.billet(billet_am241)		.ingot(ingot_am241);
-		AM242	.rad(HazardRegistry.am242)							.nugget(nugget_am242)		.billet(billet_am242)		.ingot(ingot_am242);
-		AMRG	.rad(HazardRegistry.amrg)							.nugget(nugget_am_mix)		.billet(billet_am_mix)		.ingot(ingot_am_mix);
-		SA326	.rad(HazardRegistry.sa326)	.blinding(50F)			.nugget(nugget_schrabidium)	.billet(billet_schrabidium)	.ingot(ingot_schrabidium)	.dust(powder_schrabidium)								.block(block_schrabidium)						.crystal(crystal_schrabidium)	.plate(plate_schrabidium).ore(ore_schrabidium, ore_gneiss_schrabidium, ore_nether_schrabidium)	.oreNether(ore_nether_schrabidium);
-		SA327	.rad(HazardRegistry.sa327)	.blinding(50F)			.nugget(nugget_solinium)	.billet(billet_solinium)	.ingot(ingot_solinium)																.block(block_solinium);
-		SBD		.rad(HazardRegistry.sb)		.blinding(50F)																	.ingot(ingot_schrabidate)	.dust(powder_schrabidate)								.block(block_schrabidate);
-		SRN		.rad(HazardRegistry.sr)		.blinding(50F)																	.ingot(ingot_schraranium)															.block(block_schraranium)						.crystal(crystal_schraranium);
-		
-		//Rads
-		CO															.nugget(fragment_cobalt, nugget_cobalt)				    .ingot(ingot_cobalt)		.dust(powder_cobalt)	.dustSmall(powder_cobalt_tiny)	.block(block_cobalt)							.crystal(crystal_cobalt)								.ore(ore_cobalt, ore_nether_cobalt);
-		CO60	.rad(HazardRegistry.co60)					.hot(1) .nugget(nugget_co60)		.billet(billet_co60)		.ingot(ingot_co60)			.dust(powder_co60) 		.dustSmall(powder_co60_tiny);
-		SR															.nugget(nugget_strontium)								.ingot(ingot_strontium)		.dust(powder_strontium);
-		SR90	.rad(HazardRegistry.sr90)	.hot(1F)	.hydro(1F)	.nugget(nugget_sr90)		.billet(billet_sr90)		.ingot(ingot_sr90)			.dust(powder_sr90)		.dustSmall(powder_sr90_tiny);
-		I																													.ingot(ingot_iodine)		.dust(powder_iodine) 	.dustSmall(powder_iodine_tiny);
-		I131	.rad(HazardRegistry.i131)	.hot(1F)																		.ingot(ingot_i131)			.dust(powder_i131)  	.dustSmall(powder_i131_tiny);
-		CS																													.ingot(ingot_caesium)		.dust(powder_caesium);
-		CS137	.rad(HazardRegistry.cs137)	.hot(3F)	.hydro(3F)																						.dust(powder_cs137)		.dustSmall(powder_cs137_tiny);
-		AT																													.ingot(ingot_astatine)		.dust(powder_astatine);
-		AT209	.rad(HazardRegistry.at209)	.hot(20F)																									.dust(powder_at209)		.dustSmall(powder_at209_tiny);
-		XE135	.rad(HazardRegistry.xe135)	.hot(10F)																									.dust(powder_xe135)		.dustSmall(powder_xe135_tiny);
-		TS																													.ingot(ingot_tennessine)	.dust(powder_tennessine);
-		NP237	.rad(HazardRegistry.np237)							.nugget(nugget_neptunium)	.billet(billet_neptunium)	.ingot(ingot_neptunium)		.dust(powder_neptunium)									.block(block_neptunium);
-		PO210	.rad(HazardRegistry.po210)					.hot(3) .nugget(nugget_polonium)	.billet(billet_polonium)	.ingot(ingot_polonium)		.dust(powder_polonium)									.block(block_polonium);
-		TC99	.rad(HazardRegistry.tc99)							.nugget(nugget_technetium)	.billet(billet_technetium)	.ingot(ingot_technetium);
-		RA226	.rad(HazardRegistry.ra226)							.nugget(nugget_ra226)		.billet(billet_ra226)		.ingot(ingot_ra226)			.dust(powder_ra226)										.block(block_ra226);
-		AC227	.rad(HazardRegistry.ac227)							.nugget(nugget_ac227)		.billet(billet_ac227)		.ingot(ingot_ac227)			.dust(powder_ac227)		.dustSmall(powder_ac227_tiny);
-		AU198	.rad(HazardRegistry.au198)					.hot(5)	.nugget(nugget_au198)		.billet(billet_au198)		.ingot(ingot_au198)			.dust(powder_au198)		.dustSmall(powder_au198_tiny)	.block(block_au198);
-		PB209	.rad(HazardRegistry.pb209)	.blinding(50F)	.hot(7)	.nugget(nugget_pb209)		.billet(billet_pb209)		.ingot(ingot_pb209)			.dust(powder_pb209)		.dustSmall(powder_pb209_tiny);
-		GH336	.rad(HazardRegistry.gh336)							.nugget(nugget_gh336)		.billet(billet_gh336)		.ingot(ingot_gh336);
-		
 		AUSTRALIUM													.nugget(nugget_australium)	.billet(billet_australium)	.ingot(ingot_australium)	.dust(powder_australium)								.block(block_australium)																				.ore(ore_australium);
 		REIIUM														.nugget(nugget_reiium)									.ingot(ingot_reiium)		.dust(powder_reiium)									.block(block_reiium)																					.ore(ore_reiium);
 		WEIDANIUM													.nugget(nugget_weidanium)								.ingot(ingot_weidanium)		.dust(powder_weidanium)									.block(block_weidanium)																					.ore(ore_weidanium);
@@ -422,60 +375,43 @@ public class OreDictManager {
 
 		ANY_COKE																																																.block(block_coke)			.gem(fromAll(coke, EnumCokeType.class));
 		LIGNITE																																			.dust(powder_lignite)									.block(block_lignite)		.gem(lignite)																.ore(ore_lignite);
-		//COALCOKE																																																							.gem(fromOne(coke, EnumCokeType.COAL));
-		//PETCOKE																																																							.gem(fromOne(coke, EnumCokeType.PETROLEUM));
-		//LIGCOKE																																																								.gem(fromOne(coke, EnumCokeType.LIGNITE));
 		CINNABAR																																																							.gem(cinnebar)		.crystal(crystal_cinnebar)								.ore(ore_cinnebar, ore_depth_cinnebar);
 		BORAX																																			.dust(powder_borax)																																				.ore(ore_depth_borax);
 		VOLCANIC																																																							.gem(gem_volcanic)															.ore(basalt_gem);
-		//HEMATITE																																																																										.ore(fromOne(stone_resource, EnumStoneType.HEMATITE));
-		//MALACHITE																																																																										.ore(fromOne(stone_resource, EnumStoneType.MALACHITE));
-		//SLAG																																																	.block(block_slag);
 
 		OreDictionary.registerOre(KEY_OIL_TAR, fromOne(oil_tar, EnumTarType.CRUDE));
-		// OreDictionary.registerOre(KEY_CRACK_TAR, fromOne(oil_tar, EnumTarType.CRACK));
-		// OreDictionary.registerOre(KEY_COAL_TAR, fromOne(oil_tar, EnumTarType.COAL));
-
 		OreDictionary.registerOre(KEY_UNIVERSAL_TANK, new ItemStack(fluid_tank_full, 1, OreDictionary.WILDCARD_VALUE));
-		/* yell at me if these bastard was ever used for anything
-		 * OreDictionary.registerOre(KEY_HAZARD_TANK, new ItemStack(fluid_tank_lead_full, 1, OreDictionary.WILDCARD_VALUE));
-		 */
 		OreDictionary.registerOre(KEY_UNIVERSAL_BARREL, new ItemStack(fluid_barrel_full, 1, OreDictionary.WILDCARD_VALUE));
 
 		OreDictionary.registerOre(KEY_TOOL_SCREWDRIVER, new ItemStack(screwdriver, 1, OreDictionary.WILDCARD_VALUE));
 		OreDictionary.registerOre(KEY_TOOL_SCREWDRIVER, new ItemStack(screwdriver_desh, 1, OreDictionary.WILDCARD_VALUE));
 		OreDictionary.registerOre(KEY_TOOL_HANDDRILL, new ItemStack(hand_drill, 1, OreDictionary.WILDCARD_VALUE));
 		OreDictionary.registerOre(KEY_TOOL_HANDDRILL, new ItemStack(hand_drill_desh, 1, OreDictionary.WILDCARD_VALUE));
-		//OreDictionary.registerOre(KEY_TOOL_CHEMISTRYSET, new ItemStack(chemistry_set, 1, OreDictionary.WILDCARD_VALUE));
-		//OreDictionary.registerOre(KEY_TOOL_CHEMISTRYSET, new ItemStack(chemistry_set_boron, 1, OreDictionary.WILDCARD_VALUE));
 
 		OreDictionary.registerOre(KEY_CIRCUIT_BISMUTH, circuit_bismuth);
 		OreDictionary.registerOre(KEY_CIRCUIT_BISMUTH, circuit_arsenic);
-        //if this isn't implemented when fracking tower becomes real, yell at me
 		OreDictionary.registerOre("itemRubber", ingot_rubber);
 		OreDictionary.registerOre("itemSilicon", billet_silicon);
 
 		OreDictionary.registerOre("coalCoke", fromOne(coke, EnumCokeType.COAL));
-		
-		for(String name : new String[] {"fuelCoke", "coke"}) {
+
+		for (String name : new String[] { "fuelCoke", "coke" }) {
 			OreDictionary.registerOre(name, fromOne(coke, EnumCokeType.COAL));
-		// 	OreDictionary.registerOre(name, fromOne(coke, EnumCokeType.LIGNITE));
-		// 	OreDictionary.registerOre(name, fromOne(coke, EnumCokeType.PETROLEUM));
 		}
 
 		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_centrifuged, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_cleaned, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_separated, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_deepcleaned, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_purified, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_nitrated, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_nitrocrystalline, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_seared, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_exquisite, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_perfect, 1, OreDictionary.WILDCARD_VALUE));
-        OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_enriched, 1, OreDictionary.WILDCARD_VALUE));
-		
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_centrifuged, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_cleaned, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_separated, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_deepcleaned, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_purified, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_nitrated, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_nitrocrystalline, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_seared, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_exquisite, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_perfect, 1, OreDictionary.WILDCARD_VALUE));
+		OreDictionary.registerOre("anyBedrockOre", new ItemStack(ore_bedrock_enriched, 1, OreDictionary.WILDCARD_VALUE));
+
 		OreDictionary.registerOre(getReflector(), neutron_reflector);
 
 		OreDictionary.registerOre("logWood", pink_log);
@@ -498,22 +434,13 @@ public class OreDictManager {
 		OreDictionary.registerOre(KEY_PLANKS, new ItemStack(Blocks.PLANKS, 1, 5));
 
 		OreDictionary.registerOre("dyeRed", cinnebar);
-		//OreDictionary.registerOre("dye", cinnebar);
 		OreDictionary.registerOre("dyeYellow", sulfur);
-		//OreDictionary.registerOre("dye", sulfur);
 		OreDictionary.registerOre("dyeBlack", powder_coal);
-		//OreDictionary.registerOre("dye", powder_coal);
 		OreDictionary.registerOre("dyeBrown", powder_lignite);
-		//OreDictionary.registerOre("dye", powder_lignite);
 		OreDictionary.registerOre("dyeLightGray", powder_titanium);
-		//OreDictionary.registerOre("dye", powder_titanium);
 		OreDictionary.registerOre("dyeWhite", fluorite);
-		//OreDictionary.registerOre("dye", fluorite);
 		OreDictionary.registerOre("dyeBlue", powder_lapis);
-		//OreDictionary.registerOre("dye", powder_lapis);
 		OreDictionary.registerOre("dyeBlack", fromOne(oil_tar, EnumTarType.CRUDE));
-		// OreDictionary.registerOre("dyeBlack", fromOne(oil_tar, EnumTarType.CRACK));
-		//OreDictionary.registerOre("dye", oil_tar);
 
 		OreDictionary.registerOre("blockGlass", glass_boron);
 		OreDictionary.registerOre("blockGlass", glass_lead);
@@ -525,14 +452,12 @@ public class OreDictManager {
 		OreDictionary.registerOre("blockGlassLime", glass_trinitite);
 		OreDictionary.registerOre("blockGlassRed", glass_polonium);
 		OreDictionary.registerOre("blockGlassBlack", glass_ash);
-		
-		//MaterialShapes.registerCompatShapes();
 	}
-	
+
 	public static String getReflector() {
-		return GeneralConfig.enableReflectorCompat ? "plateDenseLead" : "plateTungCar"; //let's just mangle the name into "tungCar" so that it can't conflict with anything ever
+		return GeneralConfig.enableReflectorCompat ? "plateDenseLead" : "plateTungCar";
 	}
-	
+
 	public static void registerGroups() {
 		ANY_RUBBER.addPrefix(INGOT, true);
 		ANY_PLASTIC.addPrefix(INGOT, true).addPrefix(DUST, true).addPrefix(BLOCK, true);
@@ -540,33 +465,34 @@ public class OreDictManager {
 		ANY_HARDPLASTIC.addPrefix(INGOT, true);
 		ANY_TAR.addPrefix(ANY, false);
 	}
-	
+
 	private static boolean recursionBrake = false;
-	
+
 	@SubscribeEvent
 	public void onRegisterOre(OreRegisterEvent event) {
-		if(recursionBrake)
+		if (recursionBrake) {
 			return;
-		
+		}
+
 		recursionBrake = true;
-		
+
 		HashSet<String> strings = reRegistration.get(event.getName());
-		
-		if(strings != null) {
-			for(String name : strings) {
+
+		if (strings != null) {
+			for (String name : strings) {
 				OreDictionary.registerOre(name, event.getOre());
-				MainRegistry.logger.info("OreDict: Re-registration for " + event.getName() + " to " + name);
+				MainRegistry.logger.info("OreDict: Re-registration for {} to {}", event.getName(), name);
 			}
 		}
-		
+
 		recursionBrake = false;
 	}
-	
-	public static class DictFrame {
+
+		public static class DictFrame {
 		public String[] mats;
 		float hazMult = 1.0F;
-		List<HazardEntry> hazards = new ArrayList();
-		
+		List<HazardEntry> hazards = new ArrayList<>();
+
 		public DictFrame(String... mats) {
 			this.mats = mats;
 		}
@@ -599,13 +525,12 @@ public class OreDictManager {
 		public String[] billets() {		return appendToAll(BILLET); }
 		public String[] blocks() {		return appendToAll(BLOCK); }
 		public String[] ores() {		return appendToAll(ORE); }
-		
+
 		private String[] appendToAll(String... prefix) {
-			
 			String[] names = new String[mats.length * prefix.length];
-			
-			for(int i = 0; i < mats.length; i++) {
-				for(int j = 0; j < prefix.length; j++) {
+
+			for (int i = 0; i < mats.length; i++) {
+				for (int j = 0; j < prefix.length; j++) {
 					names[i * prefix.length + j] = prefix[j] + mats[i];
 				}
 			}
@@ -617,192 +542,190 @@ public class OreDictManager {
 		public DictFrame blinding(float time) {	return this.haz(new HazardEntry(HazardRegistry.BLINDING, time)); }
 		public DictFrame asbestos(float asb) {	return this.haz(new HazardEntry(HazardRegistry.ASBESTOS, asb)); }
 		public DictFrame hydro(float h) {		return this.haz(new HazardEntry(HazardRegistry.HYDROACTIVE, h)); }
-		
+
 		public DictFrame haz(HazardEntry hazard) {
 			hazards.add(hazard);
 			return this;
 		}
-		
-		/** Returns an ItemStack composed of the supplied item with the meta being the enum's ordinal. Purely syntactic candy */
-		public static ItemStack fromOne(Item item, Enum en) {
+
+		public static ItemStack fromOne(Item item, Enum<?> en) {
 			return new ItemStack(item, 1, en.ordinal());
 		}
-		public static ItemStack fromOne(Block block, Enum en) {
+
+		public static ItemStack fromOne(Block block, Enum<?> en) {
 			return new ItemStack(block, 1, en.ordinal());
 		}
-		public static ItemStack fromOne(Item item, Enum en, int stacksize) {
+
+		public static ItemStack fromOne(Item item, Enum<?> en, int stacksize) {
 			return new ItemStack(item, stacksize, en.ordinal());
 		}
-		public static ItemStack fromOne(Block block, Enum en, int stacksize) {
+
+		public static ItemStack fromOne(Block block, Enum<?> en, int stacksize) {
 			return new ItemStack(block, stacksize, en.ordinal());
 		}
-		/** Same as fromOne but with an array of ItemStacks. The array type is Object[] so that the ODM methods work with it. Generates ItemStacks for the entire enum class. */
+
+		@SuppressWarnings("rawtypes")
 		public static Object[] fromAll(Item item, Class<? extends Enum> en) {
 			Enum[] vals = en.getEnumConstants();
 			Object[] stacks = new Object[vals.length];
-			
-			for(int i = 0; i < vals.length; i++) {
+
+			for (int i = 0; i < vals.length; i++) {
 				stacks[i] = new ItemStack(item, 1, vals[i].ordinal());
 			}
 			return stacks;
 		}
-		
+
 		public DictFrame any(Object... thing) {
 			return makeObject(ANY, thing);
 		}
+
 		public DictFrame nugget(Object... nugget) {
 			hazMult = HazardRegistry.nugget;
 			return makeObject(NUGGET, nugget).makeObject(TINY, nugget);
 		}
+
 		public DictFrame ingot(Object... ingot) {
 			hazMult = HazardRegistry.ingot;
 			return makeObject(INGOT, ingot);
 		}
+
 		public DictFrame dustSmall(Object... dustSmall) {
 			hazMult = HazardRegistry.powder_tiny;
 			return makeObject(DUSTTINY, dustSmall);
 		}
+
 		public DictFrame dust(Object... dust) {
 			hazMult = HazardRegistry.powder;
 			return makeObject(DUST, dust);
 		}
+
 		public DictFrame gem(Object... gem) {
 			hazMult = HazardRegistry.gem;
 			return makeObject(GEM, gem);
 		}
+
 		public DictFrame crystal(Object... crystal) {
 			hazMult = HazardRegistry.gem;
 			return makeObject(CRYSTAL, crystal);
 		}
+
 		public DictFrame plate(Object... plate) {
 			hazMult = HazardRegistry.plate;
 			return makeObject(PLATE, plate);
 		}
+
 		public DictFrame billet(Object... billet) {
 			hazMult = HazardRegistry.billet;
 			return makeObject(BILLET, billet);
 		}
-		
+
 		public DictFrame block(Object... block) {
 			hazMult = HazardRegistry.block;
 			return makeObject(BLOCK, block);
 		}
+
 		public DictFrame ore(Object... ore) {
 			hazMult = HazardRegistry.ore;
 			return makeObject(ORE, ore);
 		}
+
 		public DictFrame oreNether(Object... oreNether) {
 			hazMult = HazardRegistry.ore;
 			return makeObject(ORENETHER, oreNether);
 		}
 
 		public DictFrame makeObject(String tag, Object... objects) {
-			
-			for(Object o : objects) {
-				if(o instanceof Item)		registerStack(tag, new ItemStack((Item) o));
-				if(o instanceof Block)		registerStack(tag, new ItemStack((Block) o));
-				if(o instanceof ItemStack)	registerStack(tag, (ItemStack) o);
+			for (Object o : objects) {
+				if (o instanceof Item)		registerStack(tag, new ItemStack((Item) o));
+				if (o instanceof Block)		registerStack(tag, new ItemStack((Block) o));
+				if (o instanceof ItemStack)	registerStack(tag, (ItemStack) o);
 			}
-			
+
 			return this;
 		}
-		
+
 		public DictFrame makeItem(String tag, Item... items) {
-			for(Item i : items) registerStack(tag, new ItemStack(i));
+			for (Item i : items) registerStack(tag, new ItemStack(i));
 			return this;
 		}
+
 		public DictFrame makeStack(String tag, ItemStack... stacks) {
-			for(ItemStack s : stacks) registerStack(tag, s);
+			for (ItemStack s : stacks) registerStack(tag, s);
 			return this;
 		}
+
 		public DictFrame makeBlocks(String tag, Block... blocks) {
-			for(Block b : blocks) registerStack(tag, new ItemStack(b));
+			for (Block b : blocks) registerStack(tag, new ItemStack(b));
 			return this;
 		}
-		
+
 		public void registerStack(String tag, ItemStack stack) {
-			for(String mat : mats) {
-				
+			for (String mat : mats) {
 				OreDictionary.registerOre(tag + mat, stack);
-				
-				if(!hazards.isEmpty() && hazMult > 0F) {
+
+				if (!hazards.isEmpty() && hazMult > 0F) {
 					HazardData data = new HazardData().setMutex(0b1);
-					
-					for(HazardEntry hazard : hazards) {
+
+					for (HazardEntry hazard : hazards) {
 						data.addEntry(hazard.clone(this.hazMult));
 					}
-					
+
 					HazardSystem.register(tag + mat, data);
 				}
 			}
-			
-			/*
-			 * Fix for a small oddity in nuclearcraft: many radioactive elements do not have an ore prefix and the sizes
-			 * seem generally inconsistent (TH and U are 20 "tiny"s per ingot while boron is 12), so we assume those to be ingots.
-			 * Therefore we register all ingots a second time but without prefix. TODO: add a config option to disable this compat.
-			 * I'd imagine greg's OD system might not like things without prefixes.
-			 */
-			if("ingot".equals(tag)) {
+
+			if ("ingot".equals(tag)) {
 				registerStack("", stack);
 			}
 		}
 	}
-	
+
 	public static class DictGroup {
-		
-		private String groupName;
-		private HashSet<String> names = new HashSet();
-		
+
+		private final String groupName;
+		private final HashSet<String> names = new HashSet<>();
+
 		public DictGroup(String groupName) {
 			this.groupName = groupName;
 		}
+
 		public DictGroup(String groupName, String... names) {
 			this(groupName);
 			this.addNames(names);
 		}
+
 		public DictGroup(String groupName, DictFrame... frames) {
 			this(groupName);
 			this.addFrames(frames);
 		}
-		
+
 		public DictGroup addNames(String... names) {
-			for(String mat : names) this.names.add(mat);
+			for (String mat : names) this.names.add(mat);
 			return this;
 		}
+
 		public DictGroup addFrames(DictFrame... frames) {
-			for(DictFrame frame : frames) this.addNames(frame.mats);
+			for (DictFrame frame : frames) this.addNames(frame.mats);
 			return this;
 		}
-		
-		/**
-		 * Will add a reregistration entry for every mat name of every added DictFrame for the given prefix
-		 * @param prefix The prefix of both the input and result of the reregistration
-		 * @return
-		 */
+
 		public DictGroup addPrefix(String prefix, boolean inputPrefix) {
-			
 			String group = prefix + groupName;
-			
-			for(String name : names) {
+
+			for (String name : names) {
 				String original = (inputPrefix ? prefix : "") + name;
 				addReRegistration(original, group);
 			}
-			
+
 			return this;
 		}
-		/**
-		 * Same thing as addPrefix, but the input for the reregistration is not bound by the prefix or any mat names
-		 * @param prefix The prefix for the resulting reregistration entry (in full: prefix + group name)
-		 * @param original The full original ore dict key, not bound by any naming conventions
-		 * @return
-		 */
+
 		public DictGroup addFixed(String prefix, String original) {
-			
 			String group = prefix + groupName;
 			addReRegistration(original, group);
 			return this;
 		}
-		
+
 		public String any() {			return ANY		+ groupName; }
 		public String nugget() {		return NUGGET	+ groupName; }
 		public String tiny() {			return TINY		+ groupName; }
@@ -816,16 +739,9 @@ public class OreDictManager {
 		public String block() {			return BLOCK	+ groupName; }
 		public String ore() {			return ORE		+ groupName; }
 	}
-	
+
 	private static void addReRegistration(String original, String additional) {
-		
-		HashSet<String> strings = reRegistration.get(original);
-		
-		if(strings == null)
-			strings = new HashSet();
-		
+		HashSet<String> strings = reRegistration.computeIfAbsent(original, k -> new HashSet<>());
 		strings.add(additional);
-		
-		reRegistration.put(original, strings);
 	}
 }

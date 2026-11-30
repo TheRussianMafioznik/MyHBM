@@ -26,19 +26,19 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class WasteLeaves extends BlockOldLeaf implements IItemHazard {
 
-	ItemHazardModule module;
+	private final ItemHazardModule module;
 
 	public WasteLeaves(String s) {
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
-		this.setDefaultState(this.blockState.getBaseState().withProperty(VARIANT, BlockPlanks.EnumType.OAK).withProperty(CHECK_DECAY, Boolean.valueOf(false)).withProperty(DECAYABLE, Boolean.valueOf(false)));
+		this.setDefaultState(this.blockState.getBaseState().withProperty(VARIANT, BlockPlanks.EnumType.OAK).withProperty(CHECK_DECAY, Boolean.FALSE).withProperty(DECAYABLE, Boolean.FALSE));
 		this.setTickRandomly(false);
 		this.module = new ItemHazardModule();
 		ModBlocks.ALL_BLOCKS.add(this);
 	}
 
 	@Override
-	protected BlockStateContainer createBlockState(){
+	protected BlockStateContainer createBlockState() {
 		return new BlockStateContainer(this, VARIANT, CHECK_DECAY, DECAYABLE);
 	}
 
@@ -57,20 +57,18 @@ public class WasteLeaves extends BlockOldLeaf implements IItemHazard {
 		return i;
 	}
 
-    @Override
-    public IBlockState getStateFromMeta(int meta) {
-        return this.getDefaultState().withProperty(DECAYABLE, (meta & 4) == 0).withProperty(CHECK_DECAY, (meta & 8) > 0);
-    }
+	@Override
+	public IBlockState getStateFromMeta(int meta) {
+		return this.getDefaultState().withProperty(DECAYABLE, (meta & 4) == 0).withProperty(CHECK_DECAY, (meta & 8) > 0);
+	}
 
-    @Override
-    public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand){
-    	return;
-    }
+	@Override
+	public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+	}
 
-    @Override
-    public void randomTick(World worldIn, BlockPos pos, IBlockState state, Random random){
-    	return;
-    }
+	@Override
+	public void randomTick(World worldIn, BlockPos pos, IBlockState state, Random random) {
+	}
 
 	@Override
 	public ItemHazardModule getModule() {
@@ -78,43 +76,50 @@ public class WasteLeaves extends BlockOldLeaf implements IItemHazard {
 	}
 
 	@Override
-	public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune){
-		if(RANDOM.nextInt(4) == 0)
+	public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+		if (RANDOM.nextInt(4) == 0) {
 			drops.add(new ItemStack(Item.getItemFromBlock(Blocks.DEADBUSH)));
-		if(RANDOM.nextInt(3) == 0)
+		}
+		if (RANDOM.nextInt(3) == 0) {
 			drops.add(new ItemStack(Items.STICK));
+		}
 	}
 
 	@Override
-	public Item getItemDropped(IBlockState state, Random rand, int fortune){
-		if(rand.nextInt(4) == 0)
+	public Item getItemDropped(IBlockState state, Random rand, int fortune) {
+		if (rand.nextInt(4) == 0) {
 			return Item.getItemFromBlock(Blocks.DEADBUSH);
+		}
 		return null;
 	}
 
-	public NonNullList<ItemStack> onSheared(ItemStack item, IBlockAccess world, BlockPos pos, int fortune){
-		NonNullList<ItemStack> output = NonNullList.create();
-		output.add(new ItemStack(ModBlocks.waste_leaves, fortune+1));
-		return output;
-	}
-
 	@Override
-	protected int getSaplingDropChance(IBlockState state){
+	public int damageDropped(IBlockState state) {
 		return 0;
 	}
 
 	@Override
-	public void dropBlockAsItemWithChance(World worldIn, BlockPos pos, IBlockState state, float chance, int fortune){
-		return;
+	public NonNullList<ItemStack> onSheared(ItemStack item, IBlockAccess world, BlockPos pos, int fortune) {
+		NonNullList<ItemStack> output = NonNullList.create();
+		output.add(new ItemStack(ModBlocks.waste_leaves, fortune + 1));
+		return output;
 	}
 
 	@Override
-	protected void dropApple(World worldIn, BlockPos pos, IBlockState state, int chance){
-		return;
+	protected int getSaplingDropChance(IBlockState state) {
+		return 0;
 	}
 
 	@Override
-	public BlockPlanks.EnumType getWoodType(int meta){
+	public void dropBlockAsItemWithChance(World worldIn, BlockPos pos, IBlockState state, float chance, int fortune) {
+	}
+
+	@Override
+	protected void dropApple(World worldIn, BlockPos pos, IBlockState state, int chance) {
+	}
+
+	@Override
+	public BlockPlanks.EnumType getWoodType(int meta) {
 		return BlockPlanks.EnumType.OAK;
 	}
 
@@ -124,7 +129,7 @@ public class WasteLeaves extends BlockOldLeaf implements IItemHazard {
 		return Blocks.LEAVES.getRenderLayer();
 	}
 
-		@Override
+	@Override
 	public boolean isOpaqueCube(IBlockState state) {
 		return false;
 	}
@@ -137,7 +142,6 @@ public class WasteLeaves extends BlockOldLeaf implements IItemHazard {
 	}
 
 	@Override
-	public void getSubBlocks(CreativeTabs itemIn, NonNullList<ItemStack> items){
-		return;
+	public void getSubBlocks(CreativeTabs itemIn, NonNullList<ItemStack> items) {
 	}
 }

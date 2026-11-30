@@ -21,16 +21,15 @@ import com.hbm.packet.TEDoorAnimationPacket;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.machine.TileEntityLockableBase;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.relauncher.Side;
@@ -52,101 +51,97 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 	// if a control panel sends a toggle from 0->1, it masters the door until toggled again.
 	private boolean toggledByPanel = false;
 
-
-	public TileEntityDoorGeneric(){
+	public TileEntityDoorGeneric() {
 	}
-	
+
 	@Override
-	public void update(){
-		if(doorType == null && this.getBlockType() instanceof BlockDoorGeneric)
-			doorType = ((BlockDoorGeneric)this.getBlockType()).type;
-		if(state == DoorState.OPENING) {
+	public void update() {
+		Block block = this.getBlockType();
+		if (!(block instanceof BlockDoorGeneric)) {
+			if (!world.isRemote) {
+				this.invalidate();
+			}
+			return;
+		}
+		if (doorType == null) {
+			doorType = ((BlockDoorGeneric) block).type;
+		}
+		if (doorType == null) {
+			return;
+		}
+
+		if (state == DoorState.OPENING) {
 			openTicks++;
-			if(openTicks >= doorType.timeToOpen()) {
+			if (openTicks >= doorType.timeToOpen()) {
 				openTicks = doorType.timeToOpen();
 			}
-		} else if(state == DoorState.CLOSING) {
+		} else if (state == DoorState.CLOSING) {
 			openTicks--;
-			if(openTicks <= 0) {
+			if (openTicks <= 0) {
 				openTicks = 0;
 			}
 		}
 
-		if(!world.isRemote) {
+		if (!world.isRemote) {
 			int[][] ranges = doorType.getDoorOpenRanges();
 			ForgeDirection dir = ForgeDirection.getOrientation(getBlockMetadata() - BlockDummyable.offset);
-			if(state == DoorState.OPENING) {
-				for(int i = 0; i < ranges.length; i++) {
+			if (state == DoorState.OPENING) {
+				for (int i = 0; i < ranges.length; i++) {
 					int[] range = ranges[i];
 					BlockPos startPos = new BlockPos(range[0], range[1], range[2]);
 					float time = doorType.getDoorRangeOpenTime(openTicks, i);
-					for(int j = 0; j < Math.abs(range[3]); j++) {
-						if((float)j / (Math.abs(range[3] - 1)) > time)
+					int absRange3 = Math.abs(range[3]);
+					float denom = Math.max(1.0F, Math.abs(range[3] - 1));
+					for (int j = 0; j < absRange3; j++) {
+						if ((float) j / denom > time) {
 							break;
-						for(int k = 0; k < range[4]; k++) {
-							BlockPos add = new BlockPos(0, 0, 0);
-							switch(EnumFacing.Axis.values()[range[5]]){
-							case X:
-								add = new BlockPos(0, k, Math.signum(range[3])*j);
-								break;
-							case Y:
-								add = new BlockPos(k, Math.signum(range[3])*j, 0);
-								break;
-							case Z:
-								add = new BlockPos(Math.signum(range[3])*j, k, 0);
-								break;
-							}
+						}
+						for (int k = 0; k < range[4]; k++) {
+							BlockPos add = getRangeOffset(range, j, k);
 							Rotation r = dir.getBlockRotation();
-							if(dir.toEnumFacing().getAxis() == EnumFacing.Axis.X)
+							if (dir.toEnumFacing().getAxis() == EnumFacing.Axis.X) {
 								r = r.add(Rotation.CLOCKWISE_180);
+							}
 							BlockPos finalPos = startPos.add(add).rotate(r).add(pos);
-							if(finalPos.equals(this.pos)) {
+							if (finalPos.equals(this.pos)) {
 								this.shouldUseBB = true;
 							} else {
-								((BlockDummyable)getBlockType()).makeExtra(world, finalPos.getX(), finalPos.getY(), finalPos.getZ());
+								((BlockDummyable) block).makeExtra(world, finalPos.getX(), finalPos.getY(), finalPos.getZ());
 							}
 						}
 					}
 				}
-			} else if(state == DoorState.CLOSING){
-				for(int i = 0; i < ranges.length; i++) {
+			} else if (state == DoorState.CLOSING) {
+				for (int i = 0; i < ranges.length; i++) {
 					int[] range = ranges[i];
 					BlockPos startPos = new BlockPos(range[0], range[1], range[2]);
 					float time = doorType.getDoorRangeOpenTime(openTicks, i);
-					for(int j = Math.abs(range[3])-1; j >= 0; j--) {
-						if((float)j / (Math.abs(range[3] - 1)) < time)
+					float denom = Math.max(1.0F, Math.abs(range[3] - 1));
+					for (int j = Math.abs(range[3]) - 1; j >= 0; j--) {
+						if ((float) j / denom < time) {
 							break;
-						for(int k = 0; k < range[4]; k++) {
-							BlockPos add = new BlockPos(0, 0, 0);
-							switch(EnumFacing.Axis.values()[range[5]]){
-							case X:
-								add = new BlockPos(0, k, Math.signum(range[3])*j);
-								break;
-							case Y:
-								add = new BlockPos(k, Math.signum(range[3])*j, 0);
-								break;
-							case Z:
-								add = new BlockPos(Math.signum(range[3])*j, k, 0);
-								break;
-							}
+						}
+						for (int k = 0; k < range[4]; k++) {
+							BlockPos add = getRangeOffset(range, j, k);
 							Rotation r = dir.getBlockRotation();
-							if(dir.toEnumFacing().getAxis() == EnumFacing.Axis.X)
+							if (dir.toEnumFacing().getAxis() == EnumFacing.Axis.X) {
 								r = r.add(Rotation.CLOCKWISE_180);
+							}
 							BlockPos finalPos = startPos.add(add).rotate(r).add(pos);
-							if(finalPos.equals(this.pos)) {
+							if (finalPos.equals(this.pos)) {
 								this.shouldUseBB = false;
 							} else {
-								((BlockDummyable)getBlockType()).removeExtra(world, finalPos.getX(), finalPos.getY(), finalPos.getZ());
+								((BlockDummyable) block).removeExtra(world, finalPos.getX(), finalPos.getY(), finalPos.getZ());
 							}
 						}
 					}
 				}
 			}
-			if(state == DoorState.OPENING && openTicks == doorType.timeToOpen()) {
+			if (state == DoorState.OPENING && openTicks == doorType.timeToOpen()) {
 				state = DoorState.OPEN;
 				broadcastControlEvt();
 			}
-			if(state == DoorState.CLOSING && openTicks == 0) {
+			if (state == DoorState.CLOSING && openTicks == 0) {
 				state = DoorState.CLOSED;
 				broadcastControlEvt();
 
@@ -154,14 +149,16 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 				// No need to update when open as well, as opening door should update
 				RadiationSystemNT.markChunkForRebuild(world, pos);
 			}
-			PacketDispatcher.wrapper.sendToAllAround(new TEDoorAnimationPacket(pos, (byte) state.ordinal(), (byte)(shouldUseBB ? 1 : 0)), new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
-			
-			if(redstonePower > 0){
+			PacketDispatcher.wrapper.sendToAllAround(
+					new TEDoorAnimationPacket(pos, (byte) state.ordinal(), (byte) (shouldUseBB ? 1 : 0)),
+					new TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 100));
+
+			if (redstonePower > 0) {
 				tryOpen(-1);
 			} else {
 				tryClose(-1);
 			}
-			if(redstonePower == -1){
+			if (redstonePower == -1) {
 				redstonePower = 0;
 			}
 			if (toggledByPanel) {
@@ -170,32 +167,50 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 		}
 	}
 
+	private static BlockPos getRangeOffset(int[] range, int j, int k) {
+		int sign = (int) Math.signum(range[3]) * j;
+		switch (EnumFacing.Axis.values()[range[5]]) {
+		case X:
+			return new BlockPos(0, k, sign);
+		case Y:
+			return new BlockPos(k, sign, 0);
+		case Z:
+			return new BlockPos(sign, k, 0);
+		default:
+			return BlockPos.ORIGIN;
+		}
+	}
 	@Override
 	public void onChunkUnload() {
-		if(audio != null) {
+		if (audio != null) {
 			audio.stopSound();
 			audio = null;
-    	}
-		if(audio2 != null) {
+		}
+		if (audio2 != null) {
 			audio2.stopSound();
 			audio2 = null;
-    	}
-	}
-	
-	@Override
-	public void onLoad(){
-		doorType = ((BlockDoorGeneric)this.getBlockType()).type;
+		}
 	}
 
-	public boolean tryToggle(EntityPlayer player){
-		if(state == DoorState.CLOSED) {
-			if(!world.isRemote) {
+	@Override
+	public void onLoad() {
+		Block block = this.getBlockType();
+		if (block instanceof BlockDoorGeneric) {
+			doorType = ((BlockDoorGeneric) block).type;
+		} else {
+			this.invalidate();
+		}
+	}
+
+	public boolean tryToggle(EntityPlayer player) {
+		if (state == DoorState.CLOSED) {
+			if (!world.isRemote) {
 				open();
 				broadcastControlEvt();
 			}
 			return true;
-		} else if(state == DoorState.OPEN) {
-			if(!world.isRemote) {
+		} else if (state == DoorState.OPEN) {
+			if (!world.isRemote) {
 				close();
 				broadcastControlEvt();
 			}
@@ -203,12 +218,13 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 		}
 		return false;
 	}
-	
-	public boolean tryOpen(int passcode){
-		if(this.isLocked() && passcode != this.lock)
+
+	public boolean tryOpen(int passcode) {
+		if (this.isLocked() && passcode != this.lock) {
 			return false;
-		if(state == DoorState.CLOSED) {
-			if(!world.isRemote) {
+		}
+		if (state == DoorState.CLOSED) {
+			if (!world.isRemote) {
 				open();
 				broadcastControlEvt();
 			}
@@ -217,22 +233,24 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 		return false;
 	}
 
-	public boolean tryToggle(int passcode){
-		if(state == DoorState.CLOSED) {
+	public boolean tryToggle(int passcode) {
+		if (state == DoorState.CLOSED) {
 			return tryOpen(passcode);
-		} else if(state == DoorState.OPEN) {
+		} else if (state == DoorState.OPEN) {
 			return tryClose(passcode);
 		}
 		return false;
 	}
 
-	public boolean tryClose(int passcode){
-		if(toggledByPanel)
+	public boolean tryClose(int passcode) {
+		if (toggledByPanel) {
 			return false;
-		if(this.isLocked() && passcode != lock)
+		}
+		if (this.isLocked() && passcode != lock) {
 			return false;
-		if(state == DoorState.OPEN) {
-			if(!world.isRemote) {
+		}
+		if (state == DoorState.OPEN) {
+			if (!world.isRemote) {
 				close();
 				broadcastControlEvt();
 			}
@@ -243,28 +261,30 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 
 	@Override
 	public void open() {
-		if(state == DoorState.CLOSED)
+		if (state == DoorState.CLOSED) {
 			toggle();
+		}
 	}
 
 	@Override
-	public void close(){
-		if(state == DoorState.OPEN)
+	public void close() {
+		if (state == DoorState.OPEN) {
 			toggle();
+		}
 	}
 
 	@Override
-	public DoorState getState(){
+	public DoorState getState() {
 		return state;
 	}
 
 	@Override
-	public void toggle(){
-		if(state == DoorState.CLOSED) {
+	public void toggle() {
+		if (state == DoorState.CLOSED) {
 			state = DoorState.OPENING;
 			// With door opening, mark chunk for rad update
 			RadiationSystemNT.markChunkForRebuild(world, pos);
-		} else if(state == DoorState.OPEN) {
+		} else if (state == DoorState.OPEN) {
 			state = DoorState.CLOSING;
 			// With door closing, mark chunk for rad update
 			RadiationSystemNT.markChunkForRebuild(world, pos);
@@ -273,81 +293,83 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public void handleNewState(DoorState newState){
-		if(this.state != newState) {
-			if(this.state == DoorState.CLOSED && newState == DoorState.OPENING){
-				if(audio == null){
-					audio = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getOpenSoundLoop(), doorType.getOpenSoundStart(), doorType.getOpenSoundEnd(), SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
-					audio.startSound();
+	public void handleNewState(DoorState newState) {
+		if (this.state != newState) {
+			if (doorType != null) {
+				if (this.state == DoorState.CLOSED && newState == DoorState.OPENING) {
+					if (audio == null) {
+						audio = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getOpenSoundLoop(), doorType.getOpenSoundStart(), doorType.getOpenSoundEnd(), SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
+						audio.startSound();
+					}
+					if (audio2 == null && doorType.getSoundLoop2() != null) {
+						audio2 = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getSoundLoop2(), null, null, SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
+						audio2.startSound();
+					}
 				}
-				if(audio2 == null && doorType.getSoundLoop2() != null){
-					audio2 = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getSoundLoop2(), null, null, SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
-					audio2.startSound();
+				if (this.state == DoorState.OPEN && newState == DoorState.CLOSING) {
+					if (audio == null) {
+						audio = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getCloseSoundLoop(), doorType.getCloseSoundStart(), doorType.getCloseSoundEnd(), SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
+						audio.startSound();
+					}
+					if (audio2 == null && doorType.getSoundLoop2() != null) {
+						audio2 = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getSoundLoop2(), null, null, SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
+						audio2.startSound();
+					}
 				}
 			}
-			if(this.state == DoorState.OPEN && newState == DoorState.CLOSING){
-				if(audio == null){
-					audio = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getCloseSoundLoop(), doorType.getCloseSoundStart(), doorType.getCloseSoundEnd(), SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
-					audio.startSound();
-				}
-				if(audio2 == null && doorType.getSoundLoop2() != null){
-					audio2 = MainRegistry.proxy.getLoopedSoundStartStop(world, doorType.getSoundLoop2(), null, null, SoundCategory.BLOCKS, pos.getX(), pos.getY(), pos.getZ(), doorType.getSoundVolume(), 1);
-					audio2.startSound();
-				}
-			}
-			if(this.state.isMovingState() && newState.isStationaryState()){
-				if(audio != null){
+			if (this.state.isMovingState() && newState.isStationaryState()) {
+				if (audio != null) {
 					audio.stopSound();
 					audio = null;
 				}
-				if(audio2 != null){
+				if (audio2 != null) {
 					audio2.stopSound();
 					audio2 = null;
 				}
 			}
 
 			this.state = newState;
-			if(newState.isMovingState())
+			if (newState.isMovingState()) {
 				animStartTime = System.currentTimeMillis();
+			}
 		}
 	}
 
-	//Ah yes piggy backing on this packet
+	// Ah yes piggy backing on this packet
 	@Override
-	public void setTextureState(byte tex){
-		if(tex > 0)
-			shouldUseBB = true;
-		else
-			shouldUseBB = false;
+	public void setTextureState(byte tex) {
+		shouldUseBB = tex > 0;
 	}
 
 	@Override
-	public AxisAlignedBB getRenderBoundingBox(){
+	public AxisAlignedBB getRenderBoundingBox() {
 		return INFINITE_EXTENT_AABB;
 	}
 
 	@Override
-	public double getMaxRenderDistanceSquared(){
+	public double getMaxRenderDistanceSquared() {
 		return 65536D;
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound tag){
-		this.state = DoorState.values()[tag.getByte("state")];
+	public void readFromNBT(NBTTagCompound tag) {
+		DoorState[] states = DoorState.values();
+		int stateIdx = tag.getByte("state");
+		this.state = (stateIdx >= 0 && stateIdx < states.length) ? states[stateIdx] : DoorState.CLOSED;
 		this.openTicks = tag.getInteger("openTicks");
-		this.animStartTime = tag.getInteger("animStartTime");
+		this.animStartTime = tag.getLong("animStartTime");
 		this.redstonePower = tag.getInteger("redstoned");
 		this.shouldUseBB = tag.getBoolean("shouldUseBB");
 		NBTTagCompound activatedBlocks = tag.getCompoundTag("activatedBlocks");
 		this.activatedBlocks.clear();
-		for(int i = 0; i < activatedBlocks.getKeySet().size()/3; i ++){
-			this.activatedBlocks.add(new BlockPos(activatedBlocks.getInteger("x"+i), activatedBlocks.getInteger("y"+i), activatedBlocks.getInteger("z"+i)));
+		for (int i = 0; i < activatedBlocks.getKeySet().size() / 3; i++) {
+			this.activatedBlocks.add(new BlockPos(activatedBlocks.getInteger("x" + i), activatedBlocks.getInteger("y" + i), activatedBlocks.getInteger("z" + i)));
 		}
 		super.readFromNBT(tag);
 	}
 
 	@Override
-	public NBTTagCompound writeToNBT(NBTTagCompound tag){
+	public NBTTagCompound writeToNBT(NBTTagCompound tag) {
 		tag.setByte("state", (byte) state.ordinal());
 		tag.setInteger("openTicks", openTicks);
 		tag.setLong("animStartTime", animStartTime);
@@ -355,86 +377,91 @@ public class TileEntityDoorGeneric extends TileEntityLockableBase implements ITi
 		tag.setBoolean("shouldUseBB", shouldUseBB);
 		NBTTagCompound activatedBlocks = new NBTTagCompound();
 		int i = 0;
-		for(BlockPos p : this.activatedBlocks){
-			activatedBlocks.setInteger("x"+i, p.getX());
-			activatedBlocks.setInteger("y"+i, p.getY());
-			activatedBlocks.setInteger("z"+i, p.getZ());
+		for (BlockPos p : this.activatedBlocks) {
+			activatedBlocks.setInteger("x" + i, p.getX());
+			activatedBlocks.setInteger("y" + i, p.getY());
+			activatedBlocks.setInteger("z" + i, p.getZ());
 			i++;
 		}
 		tag.setTag("activatedBlocks", activatedBlocks);
 		return super.writeToNBT(tag);
 	}
 
-	public void broadcastControlEvt(){
-		ControlEventSystem.get(world).broadcastToSubscribed(this, ControlEvent.newEvent("door_open_state").setVar("state", new DataValueFloat(state.ordinal())));
+	public void broadcastControlEvt() {
+		if (world != null && !world.isRemote) {
+			ControlEventSystem.get(world).broadcastToSubscribed(this, ControlEvent.newEvent("door_open_state").setVar("state", new DataValueFloat(state.ordinal())));
+		}
 	}
-	
+
 	@Override
-	public void receiveEvent(BlockPos from, ControlEvent e){
+	public void receiveEvent(BlockPos from, ControlEvent e) {
 		if (e.name.equals("door_toggle")) {
-			if (!isLocked() || (isLocked() && e.vars.get("passcode").getNumber() == lock)) {
+			if (!isLocked() || (e.vars.containsKey("passcode") && e.vars.get("passcode").getNumber() == lock)) {
 				toggledByPanel = !toggledByPanel;
 			}
 		}
 	}
-	
+
 	@Override
-	public List<String> getInEvents(){
+	public List<String> getInEvents() {
 		return Arrays.asList("door_toggle");
-	}
-	
-	@Override
-	public List<String> getOutEvents(){
-		return Arrays.asList("door_open_state");
-	}
-	
-	@Override
-	public void validate(){
-		super.validate();
-		ControlEventSystem.get(world).addControllable(this);
-	}
-	
-	@Override
-	public void invalidate(){
-		super.invalidate();
-		if(audio != null) {
-			audio.stopSound();
-			audio = null;
-    	}
-		if(audio2 != null) {
-			audio2.stopSound();
-			audio2 = null;
-    	}
-		ControlEventSystem.get(world).removeControllable(this);
 	}
 
 	@Override
-	public BlockPos getControlPos(){
+	public List<String> getOutEvents() {
+		return Arrays.asList("door_open_state");
+	}
+
+	@Override
+	public void validate() {
+		super.validate();
+		if (world != null && !world.isRemote) {
+			ControlEventSystem.get(world).addControllable(this);
+		}
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		if (audio != null) {
+			audio.stopSound();
+			audio = null;
+		}
+		if (audio2 != null) {
+			audio2.stopSound();
+			audio2 = null;
+		}
+		if (world != null && !world.isRemote) {
+			ControlEventSystem.get(world).removeControllable(this);
+		}
+	}
+
+	@Override
+	public BlockPos getControlPos() {
 		return getPos();
 	}
 
 	@Override
-	public World getControlWorld(){
+	public World getControlWorld() {
 		return getWorld();
 	}
 
-	public void updateRedstonePower(BlockPos pos){
-		//Drillgon200: Best I could come up with without having to use dummy tile entities
+	public void updateRedstonePower(BlockPos pos) {
+		// Drillgon200: Best I could come up with without having to use dummy tile entities
 		boolean powered = world.getRedstonePowerFromNeighbors(pos) > 0;
 		boolean contained = activatedBlocks.contains(pos);
-		if(!contained && powered){
+		if (!contained && powered) {
 			activatedBlocks.add(pos);
-			if(redstonePower == -1){
+			if (redstonePower == -1) {
 				redstonePower = 0;
 			}
 			redstonePower++;
-		} else if(contained && !powered){
+		} else if (contained && !powered) {
 			activatedBlocks.remove(pos);
 			redstonePower--;
-			if(redstonePower == 0){
+			if (redstonePower == 0) {
 				redstonePower = -1;
 			}
 		}
 	}
-
 }

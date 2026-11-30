@@ -4,6 +4,7 @@ import static com.hbm.inventory.OreDictManager.*;
 import static com.hbm.inventory.material.MaterialShapes.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map.Entry;
@@ -11,7 +12,6 @@ import java.util.Map.Entry;
 import com.hbm.inventory.OreDictManager.DictFrame;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.material.NTMMaterial.SmeltingBehavior;
-import com.hbm.items.ModItems;
 import com.hbm.util.I18nUtil;
 import com.hbm.util.ItemStackUtil;
 
@@ -26,26 +26,25 @@ import net.minecraft.item.ItemStack;
  */
 public class Mats {
 
-	public static List<NTMMaterial> orderedList = new ArrayList();
-	public static HashMap<String, MaterialShapes> prefixByName = new HashMap();
-	public static HashMap<Integer, NTMMaterial> matById = new HashMap();
-	public static HashMap<String, NTMMaterial> matByName = new HashMap();
-	//public static HashMap<String, NTMMaterial> matRemap = new HashMap();
-	public static HashMap<ComparableStack, List<MaterialStack>> materialEntries = new HashMap();
-	public static HashMap<String, List<MaterialStack>> materialOreEntries = new HashMap();
-	
+	public static final List<NTMMaterial> orderedList = new ArrayList<>();
+	public static final HashMap<String, MaterialShapes> prefixByName = new HashMap<>();
+	public static final HashMap<Integer, NTMMaterial> matById = new HashMap<>();
+	public static final HashMap<String, NTMMaterial> matByName = new HashMap<>();
+	public static final HashMap<ComparableStack, List<MaterialStack>> materialEntries = new HashMap<>();
+	public static final HashMap<String, List<MaterialStack>> materialOreEntries = new HashMap<>();
+
 	/*
 	 * ItemStacks are saved with their metadata being truncated to a short, so the max meta is 32767
 	 * Format for elements: Atomic number *100, plus the last two digits of the mass number. Mass number is 0 for generic/undefined/mixed materials.
 	 * Vanilla numbers are in vanilla space (0-29), basic alloys use alloy space (30-99)
 	 */
-	
+
 	/* Vanilla Space, up to 30 materials, */
 	public static final int _VS = 0;
 	/* Alloy Space, up to 70 materials. Use >20_000 as an extension.*/
 	public static final int _AS = 30;
-	
-	//Vanilla and vanilla-like
+
+	// Vanilla and vanilla-like
 	public static final NTMMaterial MAT_STONE		= makeSmeltable(_VS + 00,	df("Stone"), 0x4D2F23).omitAutoGen();
 	public static final NTMMaterial MAT_CARBON		= makeAdditive(	1499, 		df("Carbon"), 0x404040).omitAutoGen();
 	public static final NTMMaterial MAT_COAL		= make(			1400, 		COAL)		.setConversion(MAT_CARBON,  2, 1).omitAutoGen();
@@ -61,7 +60,7 @@ public class Mats {
 	public static final NTMMaterial MAT_HEMATITE	= makeAdditive(	2601, 		HEMATITE,	0x6E463D).omitAutoGen();
 	public static final NTMMaterial MAT_MALACHITE	= makeAdditive(	2901, 		MALACHITE,	0x61AF87).omitAutoGen();
 
-	//Radioactive
+	// Radioactive
 	public static final NTMMaterial MAT_URANIUM		= makeSmeltable(9200,		U,			0x9AA196).setShapes(NUGGET, BILLET, INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_U233		= makeSmeltable(9233,		U233,		0x9AA196).setShapes(NUGGET, BILLET, INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_U235		= makeSmeltable(9235,		U235,		0x9AA196).setShapes(NUGGET, BILLET, INGOT, DUST, BLOCK);
@@ -89,8 +88,7 @@ public class Mats {
 	public static final NTMMaterial MAT_SCHRABIDATE	= makeSmeltable(12600,		SBD,		0x6589B4).setShapes(INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_SCHRARANIUM	= makeSmeltable(12601,		SRN,		0x24AFAC).setShapes(INGOT, BLOCK);
 	public static final NTMMaterial MAT_GHIORSIUM	= makeSmeltable(12836,		GH336,		0xC6C6A1).setShapes(NUGGET, BILLET, INGOT, BLOCK);
-
-	//Base metals
+	// Base metals
 	public static final NTMMaterial MAT_TITANIUM	= makeSmeltable(2200,		TI,			0xA99E79).setShapes(INGOT, DUST, PLATE, BLOCK);
 	public static final NTMMaterial MAT_COPPER		= makeSmeltable(2900,		CU,			0xC18336).setShapes(WIRE, INGOT, DUST, PLATE, BLOCK);
 	public static final NTMMaterial MAT_TUNGSTEN	= makeSmeltable(7400,		W,			0x977474).setShapes(WIRE, INGOT, DUST, BLOCK);
@@ -103,8 +101,8 @@ public class Mats {
 	public static final NTMMaterial MAT_BERYLLIUM	= makeSmeltable(400,		BE,			0xAE9572).setShapes(NUGGET, INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_COBALT		= makeSmeltable(2700,		CO,			0x8F72AE).setShapes(NUGGET, DUSTTINY, BILLET, INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_BORON		= makeSmeltable(500,		B,			0xAD72AE).setShapes(DUSTTINY, INGOT, DUST, BLOCK);
-	
-	//Alloys
+
+	// Alloys
 	public static final NTMMaterial MAT_STEEL		= makeSmeltable(_AS + 0,	STEEL,		0x4A4A4A).setShapes(DUSTTINY, INGOT, DUST, PLATE, BLOCK);
 	public static final NTMMaterial MAT_MINGRADE	= makeSmeltable(_AS + 1,	MINGRADE,	0xE44C0F).setShapes(WIRE, INGOT, DUST, BLOCK);
 	public static final NTMMaterial MAT_ALLOY		= makeSmeltable(_AS + 2,	ALLOY,		0xFF7318).setShapes(WIRE, INGOT, DUST, PLATE, BLOCK);
@@ -121,43 +119,43 @@ public class Mats {
 	public static NTMMaterial make(int id, DictFrame dict) {
 		return new NTMMaterial(id, dict);
 	}
-	
+
 	public static NTMMaterial makeSmeltable(int id, DictFrame dict, int color) {
 		return new NTMMaterial(id, dict).smeltable(SmeltingBehavior.SMELTABLE).setMoltenColor(color);
 	}
-	
+
 	public static NTMMaterial makeAdditive(int id, DictFrame dict, int color) {
 		return new NTMMaterial(id, dict).smeltable(SmeltingBehavior.ADDITIVE).setMoltenColor(color);
 	}
-	
+
 	public static DictFrame df(String string) {
 		return new DictFrame(string);
 	}
-	
+
 	/** will not respect stacksizes - all stacks will be treated as a singular */
 	public static List<MaterialStack> getMaterialsFromItem(ItemStack stack) {
-		List<MaterialStack> list = new ArrayList();
+		if (stack == null || stack.isEmpty()) {
+			return Collections.emptyList();
+		}
+
+		List<MaterialStack> list = new ArrayList<>();
 		List<String> names = ItemStackUtil.getOreDictNames(stack);
-		
-		if(!names.isEmpty()) {
+
+		if (!names.isEmpty()) {
 			outer:
-			for(String name : names) {
-				
+			for (String name : names) {
 				List<MaterialStack> oreEntries = materialOreEntries.get(name);
-				
-				if(oreEntries != null) {
+				if (oreEntries != null) {
 					list.addAll(oreEntries);
 					break outer;
 				}
-				
-				for(Entry<String, MaterialShapes> prefixEntry : prefixByName.entrySet()) {
+
+				for (Entry<String, MaterialShapes> prefixEntry : prefixByName.entrySet()) {
 					String prefix = prefixEntry.getKey();
-						
-					if(name.startsWith(prefix)) {
+					if (name.startsWith(prefix)) {
 						String materialName = name.substring(prefix.length());
 						NTMMaterial material = matByName.get(materialName);
-						
-						if(material != null) {
+						if (material != null) {
 							list.add(new MaterialStack(material, prefixEntry.getValue().q(1)));
 							break outer;
 						}
@@ -165,52 +163,48 @@ public class Mats {
 				}
 			}
 		}
-		
+
 		List<MaterialStack> entries = materialEntries.get(new ComparableStack(stack).makeSingular());
-		
-		if(entries != null) {
+		if (entries != null) {
 			list.addAll(entries);
 		}
-		/*
-		  for when crucible becomes real
-		 
-		if(stack.getItem() == ModItems.scraps) {
-			list.add(ItemScraps.getMats(stack));
-		}*/
-		
+
 		return list;
 	}
 
 	public static List<MaterialStack> getSmeltingMaterialsFromItem(ItemStack stack) {
 		List<MaterialStack> baseMats = getMaterialsFromItem(stack);
-		List<MaterialStack> smelting = new ArrayList();
-		baseMats.forEach(x -> smelting.add(new MaterialStack(x.material.smeltsInto, (int) (x.amount * x.material.convOut / x.material.convIn))));
+		if (baseMats.isEmpty()) {
+			return Collections.emptyList();
+		}
+		List<MaterialStack> smelting = new ArrayList<>(baseMats.size());
+		for (MaterialStack x : baseMats) {
+			smelting.add(new MaterialStack(x.material.smeltsInto, (int) (x.amount * x.material.convOut / x.material.convIn)));
+		}
 		return smelting;
 	}
-	
+
 	public static class MaterialStack {
-		//final fields to prevent accidental changing
 		public final NTMMaterial material;
 		public int amount;
-		
+
 		public MaterialStack(NTMMaterial material, int amount) {
 			this.material = material;
 			this.amount = amount;
 		}
-		
+
 		public MaterialStack copy() {
 			return new MaterialStack(material, amount);
 		}
 	}
-	
+
 	public static String formatAmount(int amount, boolean showInMb) {
-		
-		if(showInMb) {
+		if (showInMb) {
 			return (amount * 2) + "mB";
 		}
-		
-		String format = "";
-		
+
+		StringBuilder format = new StringBuilder();
+
 		int blocks = amount / BLOCK.q(1);
 		amount -= BLOCK.q(blocks);
 		int ingots = amount / INGOT.q(1);
@@ -218,12 +212,20 @@ public class Mats {
 		int nuggets = amount / NUGGET.q(1);
 		amount -= NUGGET.q(nuggets);
 		int quanta = amount;
-		
-		if(blocks > 0) format += (blocks == 1 ? I18nUtil.resolveKey("matshape.block", blocks) : I18nUtil.resolveKey("matshape.blocks", blocks)) + " ";
-		if(ingots > 0) format += (ingots == 1 ? I18nUtil.resolveKey("matshape.ingot", ingots) : I18nUtil.resolveKey("matshape.ingots", ingots)) + " ";
-		if(nuggets > 0) format += (nuggets == 1 ? I18nUtil.resolveKey("matshape.nugget", nuggets) : I18nUtil.resolveKey("matshape.nuggets", nuggets)) + " ";
-		if(quanta > 0) format += (quanta == 1 ? I18nUtil.resolveKey("matshape.quantum", quanta) : I18nUtil.resolveKey("matshape.quanta", quanta)) + " ";
-		
-		return format.trim();
+
+		if (blocks > 0) {
+			format.append(blocks == 1 ? I18nUtil.resolveKey("matshape.block", blocks) : I18nUtil.resolveKey("matshape.blocks", blocks)).append(' ');
+		}
+		if (ingots > 0) {
+			format.append(ingots == 1 ? I18nUtil.resolveKey("matshape.ingot", ingots) : I18nUtil.resolveKey("matshape.ingots", ingots)).append(' ');
+		}
+		if (nuggets > 0) {
+			format.append(nuggets == 1 ? I18nUtil.resolveKey("matshape.nugget", nuggets) : I18nUtil.resolveKey("matshape.nuggets", nuggets)).append(' ');
+		}
+		if (quanta > 0) {
+			format.append(quanta == 1 ? I18nUtil.resolveKey("matshape.quantum", quanta) : I18nUtil.resolveKey("matshape.quanta", quanta)).append(' ');
+		}
+
+		return format.toString().trim();
 	}
 }

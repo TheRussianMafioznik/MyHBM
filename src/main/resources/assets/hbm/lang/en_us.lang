@@ -5276,3 +5276,6 @@ desc.gui.zirnox.coolant=Requires water and carbon dioxide coolant
 desc.gui.zirnox.pressure=Monitor core temperature and loop pressure
 desc.gui.zirnox.warning1=Warning: No carbon dioxide coolant!
 desc.gui.zirnox.warning2=Warning: Low water level!
+
+chem.CARBONDIOXIDE=Carbon Dioxide
+item.chemistry_template.CARBONDIOXIDE.name=Chemistry Template: Carbon Dioxide

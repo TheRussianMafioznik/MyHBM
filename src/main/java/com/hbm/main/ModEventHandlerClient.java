@@ -389,10 +389,11 @@ public class ModEventHandlerClient {
 			ChemplantRecipes.registerRecipes();
 		}
 
-		if(item == ModItems.chemistry_icon) {
-			for(int i: ChemplantRecipes.recipeNames.keySet()){
-				ModelLoader.setCustomModelResourceLocation(item, i, new ModelResourceLocation(RefStrings.MODID + ":chem_icon_" + ChemplantRecipes.getName(i).toLowerCase(), "inventory"));
-			}
+				if(item == ModItems.chemistry_icon) {
+			for(int i : ChemplantRecipes.recipeNames.keySet()) {
+				String iconName = (i == 1010) ? "gas_methane" : ChemplantRecipes.getName(i).toLowerCase(java.util.Locale.ROOT);
+				ModelLoader.setCustomModelResourceLocation(item, i, new ModelResourceLocation(RefStrings.MODID + ":chem_icon_" + iconName, "inventory"));
+		    }
 		} else if(item == ModItems.chemistry_template) {
 			for(int i: ChemplantRecipes.recipeNames.keySet()){
 				ModelLoader.setCustomModelResourceLocation(item, i, new ModelResourceLocation(item.getRegistryName(), "inventory"));

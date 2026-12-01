@@ -5388,3 +5388,6 @@ item.rod_zirnox_depleted.u233_fuel.name=Топливный стержень Ци
 item.rod_zirnox_depleted.u235_fuel.name=Топливный стержень Цирнокс (Уран-235)
 item.rod_zirnox_depleted.les_fuel.name=Топливный стержень Цирнокс (Низкообогащенный шрабидий)
 item.rod_zirnox_depleted.zfb_mox_fuel.name=Топливный стержень Цирнокс (ЦБР МОКС)
+
+chem.CARBONDIOXIDE=Углекислый газ
+item.chemistry_template.CARBONDIOXIDE.name=Химический шаблон: Углекислый газ

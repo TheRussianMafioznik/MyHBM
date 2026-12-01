@@ -8,9 +8,11 @@ import java.util.List;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
+import com.hbm.forgefluid.ModForgeFluids;
 import com.hbm.inventory.AssemblerRecipes;
 import com.hbm.inventory.ChemplantRecipes;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemFluidIcon;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.ItemAssTemplatePacket;
 import com.hbm.packet.PacketDispatcher;
@@ -291,7 +293,9 @@ public class GUIScreenAssemblerTemplate extends GuiScreen {
 				}
 			} else if ((tile instanceof TileEntityMachineChemplant || tile instanceof TileEntityMachineChemfac || tile instanceof TileEntityMachineChemical)
 					&& stack.getItem() == ModItems.chemistry_template) {
-				icon = new ItemStack(ModItems.chemistry_icon, 1, stack.getItemDamage());
+				icon = stack.getItemDamage() == 1010
+		? ItemFluidIcon.getStackWithQuantity(ModForgeFluids.carbondioxide, 1000)
+		: new ItemStack(ModItems.chemistry_icon, 1, stack.getItemDamage());
 			}
 			this.displayIcon = icon;
 		}

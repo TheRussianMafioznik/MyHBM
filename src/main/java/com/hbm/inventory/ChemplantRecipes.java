@@ -228,6 +228,8 @@ public class ChemplantRecipes {
 		makeRecipe(990, "PC", null, new FluidStack[]{ new FluidStack(ModForgeFluids.xylene, 500), new FluidStack(ModForgeFluids.phosgene, 500) }, new AStack[] { new ComparableStack(ModItems.ingot_polycarbonate, 1) }, null, 100);
 		
 		makeRecipe(1000, "CRYOFRAC", null, new FluidStack[]{ new FluidStack(ModForgeFluids.air, 16000) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.nitrogen, 500), new FluidStack(ModForgeFluids.argon, 200) }, 1200);
+	
+	    makeRecipe(1010, "CARBONDIOXIDE", null, new FluidStack[]{ new FluidStack(ModForgeFluids.petroleum_raw, 1000) }, null, new FluidStack[]{ new FluidStack(ModForgeFluids.carbondioxide, 1000) }, 100);
 	}
 
 	public static void makeRecipe(int index, String name, AStack[] itemInputs, FluidStack[] fluidInputs, AStack[] outputItems, FluidStack[] outputFluids, int duration) {

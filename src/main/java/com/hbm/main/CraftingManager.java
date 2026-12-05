@@ -2208,7 +2208,8 @@ public class CraftingManager {
 		addRecipeAuto(new ItemStack(ModItems.rod_zirnox_empty, 4), new Object[] { "Z Z", "ZBZ", "Z Z", 'Z', ZR.nugget(), 'B', BE.ingot() });
 		addZIRNOXRod(U.billet(), ItemZirnoxRod.EnumZirnoxType.NATURAL_URANIUM_FUEL);
 		addZIRNOXRod(ModItems.billet_uranium_fuel, ItemZirnoxRod.EnumZirnoxType.URANIUM_FUEL);
-		addZIRNOXRod(TH232.billet(), ItemZirnoxRod.EnumZirnoxType.TH232_FUEL);
+		addZIRNOXRod(ModItems.billet_th232, ItemZirnoxRod.EnumZirnoxType.TH232_FUEL);
+
 		addZIRNOXRod(ModItems.billet_thorium_fuel, ItemZirnoxRod.EnumZirnoxType.THORIUM_FUEL);
 		addZIRNOXRod(ModItems.billet_mox_fuel, ItemZirnoxRod.EnumZirnoxType.MOX_FUEL);
 		addZIRNOXRod(ModItems.billet_plutonium_fuel, ItemZirnoxRod.EnumZirnoxType.PLUTONIUM_FUEL);
@@ -2217,17 +2218,6 @@ public class CraftingManager {
 		addZIRNOXRod(ModItems.billet_les, ItemZirnoxRod.EnumZirnoxType.LES_FUEL);
 		addShapelessAuto(new ItemStack(ModItems.rod_zirnox, 1, ItemZirnoxRod.EnumZirnoxType.LITHIUM_FUEL.ordinal()), new Object[] { ModItems.rod_zirnox_empty, LI.ingot(), LI.ingot() });
 		addShapelessAuto(new ItemStack(ModItems.rod_zirnox, 1, ItemZirnoxRod.EnumZirnoxType.ZFB_MOX_FUEL.ordinal()), new Object[] { ModItems.rod_zirnox_empty, ModItems.billet_mox_fuel, ZR.billet() });
-
-		addShapelessAuto(new ItemStack(ModItems.waste_natural_uranium_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.NATURAL_URANIUM_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_uranium_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.URANIUM_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_thorium_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.THORIUM_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_mox_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.MOX_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_plutonium_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.PLUTONIUM_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_u233_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.U233_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_u235_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.U235_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_schrabidium_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.LES_FUEL.ordinal()) });
-		addShapelessAuto(new ItemStack(ModItems.waste_zfb_mox_hot, 2), new Object[] { new ItemStack(ModItems.rod_zirnox_depleted, 1, ItemZirnoxRodDepleted.EnumZirnoxTypeDepleted.ZFB_MOX_FUEL.ordinal()) });
-
 
 		addRecipeAuto(new ItemStack(ModItems.rbmk_fuel_empty, 1), new Object[] { "ZRZ", "Z Z", "ZRZ", 'Z',  ModItems.plate_welded_zirconium, 'R', ModItems.rod_quad_empty });
 		addRBMKRod(ModItems.billet_uranium, ModItems.rbmk_fuel_ueu);

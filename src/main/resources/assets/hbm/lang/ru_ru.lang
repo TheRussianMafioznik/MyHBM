@@ -5379,15 +5379,15 @@ item.rod_zirnox.les_fuel.name=Топливный стержень Цирнокс
 item.rod_zirnox.lithium_fuel.name=Стержень Цирнокс (Литий)
 item.rod_zirnox.zfb_mox_fuel.name=Топливный стержень Цирнокс (ЦБР МОКС)
 
-item.rod_zirnox_depleted.natural_uranium_fuel.name=Топливный стержень Цирнокс (Природный уран)
-item.rod_zirnox_depleted.uranium_fuel.name=Топливный стержень Цирнокс (Топливный уран)
-item.rod_zirnox_depleted.thorium_fuel.name=Топливный стержень Цирнокс (Топливный торий)
-item.rod_zirnox_depleted.mox_fuel.name=Топливный стержень Цирнокс (Топливный МОКС)
-item.rod_zirnox_depleted.plutonium_fuel.name=Топливный стержень Цирнокс (Топливный плутоний)
-item.rod_zirnox_depleted.u233_fuel.name=Топливный стержень Цирнокс (Уран-233)
-item.rod_zirnox_depleted.u235_fuel.name=Топливный стержень Цирнокс (Уран-235)
-item.rod_zirnox_depleted.les_fuel.name=Топливный стержень Цирнокс (Низкообогащенный шрабидий)
-item.rod_zirnox_depleted.zfb_mox_fuel.name=Топливный стержень Цирнокс (ЦБР МОКС)
+item.rod_zirnox_depleted.natural_uranium_fuel.name=Обеднённый Топливный стержень Цирнокс (Природный уран)
+item.rod_zirnox_depleted.uranium_fuel.name=Обеднённый Топливный стержень Цирнокс (Топливный уран)
+item.rod_zirnox_depleted.thorium_fuel.name=Обеднённый Топливный стержень Цирнокс (Топливный торий)
+item.rod_zirnox_depleted.mox_fuel.name=Обеднённый Топливный стержень Цирнокс (Топливный МОКС)
+item.rod_zirnox_depleted.plutonium_fuel.name=Обеднённый Топливный стержень Цирнокс (Топливный плутоний)
+item.rod_zirnox_depleted.u233_fuel.name=Обеднённый Топливный стержень Цирнокс (Уран-233)
+item.rod_zirnox_depleted.u235_fuel.name=Обеднённый Топливный стержень Цирнокс (Уран-235)
+item.rod_zirnox_depleted.les_fuel.name=Обеднённый Топливный стержень Цирнокс (Низкообогащенный шрабидий)
+item.rod_zirnox_depleted.zfb_mox_fuel.name=Обеднённый Топливный стержень Цирнокс (ЦБР МОКС)
 
 chem.CARBONDIOXIDE=Углекислый газ
 item.chemistry_template.CARBONDIOXIDE.name=Химический шаблон: Углекислый газ

@@ -84,11 +84,11 @@ public class MudBlock extends BlockFluidClassic {
 	}
 	
 	public void reactToBlocks(World world, BlockPos pos) {
-		if(world.getBlockState(pos).getMaterial() != ModBlocks.fluidmud) {
+		if(!world.isRemote && world.getBlockState(pos).getMaterial() != ModBlocks.fluidmud) {
 			IBlockState block = world.getBlockState(pos);
 			
 			if(block.getMaterial().isLiquid()) {
-				world.setBlockToAir(pos);
+				world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
 			}
 		}
 	}
@@ -161,10 +161,8 @@ public class MudBlock extends BlockFluidClassic {
 			}
 		}
 	}
-	
 	@Override
 	public int tickRate(World world) {
 		return 15;
 	}
-	
 }

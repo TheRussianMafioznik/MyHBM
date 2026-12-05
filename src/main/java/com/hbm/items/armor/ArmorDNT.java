@@ -3,7 +3,6 @@ package com.hbm.items.armor;
 import java.util.List;
 import java.util.UUID;
 
-import com.google.common.collect.Multimap;
 import com.hbm.capability.HbmCapability;
 import com.hbm.capability.HbmCapability.IHBMData;
 import com.hbm.handler.ArmorUtil;
@@ -12,8 +11,6 @@ import com.hbm.items.ModItems;
 import com.hbm.items.gear.ArmorFSB;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.lib.Library;
-import com.hbm.packet.AuxParticlePacketNT;
-import com.hbm.packet.PacketDispatcher;
 import com.hbm.render.model.ModelArmorDNT;
 import com.hbm.util.I18nUtil;
 
@@ -23,11 +20,11 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
@@ -35,126 +32,130 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class ArmorDNT extends ArmorFSBPowered {
 
+	private static final UUID speed = UUID.fromString("6ab858ba-d712-485c-bae9-e5e765fc555a");
+	private static final AttributeModifier SPEED_MODIFIER = new AttributeModifier(speed, "DNT SPEED", 0.25D, 0);
+
+	@SideOnly(Side.CLIENT)
+	private ModelArmorDNT[] models;
+
 	public ArmorDNT(ArmorMaterial material, int layer, EntityEquipmentSlot slot, String texture, long maxPower, long chargeRate, long consumption, long drain, String s) {
 		super(material, layer, slot, texture, maxPower, chargeRate, consumption, drain, s);
 	}
 
-	@SideOnly(Side.CLIENT)
-	ModelArmorDNT[] models;
-
 	@Override
 	@SideOnly(Side.CLIENT)
-	public ModelBiped getArmorModel(EntityLivingBase entityLiving, ItemStack itemStack, EntityEquipmentSlot armorSlot, ModelBiped _default){
-		if(models == null) {
+	public ModelBiped getArmorModel(EntityLivingBase entityLiving, ItemStack itemStack, EntityEquipmentSlot armorSlot, ModelBiped _default) {
+		if (models == null) {
 			models = new ModelArmorDNT[4];
 
-			for(int i = 0; i < 4; i++)
+			for (int i = 0; i < 4; i++) {
 				models[i] = new ModelArmorDNT(i);
+			}
 		}
 
 		return models[armorSlot.getIndex()];
 	}
-	
-	private static final UUID speed = UUID.fromString("6ab858ba-d712-485c-bae9-e5e765fc555a");
 
 	@Override
 	public void onArmorTick(World world, EntityPlayer player, ItemStack stack) {
-
 		player.extinguish();
 
 		super.onArmorTick(world, player, stack);
-		
-		if(this != ModItems.dns_plate)
-			return;
 
-		IHBMData props = HbmCapability.getData(player);
-		
-		/// SPEED ///
-		Multimap<String, AttributeModifier> multimap = super.getAttributeModifiers(EntityEquipmentSlot.CHEST, stack);
-		multimap.put(SharedMonsterAttributes.MOVEMENT_SPEED.getName(), new AttributeModifier(speed, "DNT SPEED", 0.25, 0));
-		player.getAttributeMap().removeAttributeModifiers(multimap);
-		
-		if(player.isSprinting()) {
-			player.getAttributeMap().applyAttributeModifiers(multimap);
+		if (this != ModItems.dns_plate) {
+			return;
 		}
 
-		if(hasFSBArmor(player)) {
-			
+		IHBMData props = HbmCapability.getData(player);
+
+		/// SPEED ///
+		IAttributeInstance speedAttr = player.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
+		if (speedAttr != null) {
+			if (player.isSprinting()) {
+				if (!speedAttr.hasModifier(SPEED_MODIFIER)) {
+					speedAttr.applyModifier(SPEED_MODIFIER);
+				}
+			} else if (speedAttr.hasModifier(SPEED_MODIFIER)) {
+				speedAttr.removeModifier(SPEED_MODIFIER);
+			}
+		}
+
+		if (hasFSBArmor(player)) {
 			ArmorUtil.resetFlightTime(player);
 
-			if(!player.onGround && props.getEnableBackpack()) {
-
+			if (!player.onGround && props.getEnableBackpack()) {
 				float yaw = (float) Math.toRadians(player.rotationYawHead);
 				float forwardX = -MathHelper.sin(yaw);
 				float forwardZ = MathHelper.cos(yaw);
-				float strafeX = -MathHelper.sin((float)(yaw - Math.PI * 0.5));
-				float strafeZ = MathHelper.cos((float)(yaw - Math.PI * 0.5));
+				float strafeX = forwardZ;
+				float strafeZ = -forwardX;
 
 				boolean hasForward = player.moveForward != 0;
 				boolean hasStrafe = player.moveStrafing != 0;
 				boolean isJumping = props.getKeyPressed(EnumKeybind.JETPACK);
 				boolean isSneaking = player.isSneaking();
 
-				if(!hasForward) {
+				if (!hasForward) {
 					double dotForward = player.motionX * forwardX + player.motionZ * forwardZ;
-					player.motionX -= dotForward * forwardX * 0.5;
-					player.motionZ -= dotForward * forwardZ * 0.5;
+					player.motionX -= dotForward * forwardX * 0.5D;
+					player.motionZ -= dotForward * forwardZ * 0.5D;
 				}
-				if(!hasStrafe) {
+				if (!hasStrafe) {
 					double dotStrafe = player.motionX * strafeX + player.motionZ * strafeZ;
-					player.motionX -= dotStrafe * strafeX * 0.5;
-					player.motionZ -= dotStrafe * strafeZ * 0.5;
+					player.motionX -= dotStrafe * strafeX * 0.5D;
+					player.motionZ -= dotStrafe * strafeZ * 0.5D;
 				}
 
-				if(player.moveForward != 0) {
+				if (hasForward) {
 					float forwardSpeed = player.isSprinting() ? 0.34F : 0.2F;
-					player.motionX -= MathHelper.sin((float) Math.toRadians(player.rotationYawHead)) * player.moveForward * forwardSpeed;
-					player.motionZ += MathHelper.cos((float) Math.toRadians(player.rotationYawHead)) * player.moveForward * forwardSpeed;
+					player.motionX += forwardX * player.moveForward * forwardSpeed;
+					player.motionZ += forwardZ * player.moveForward * forwardSpeed;
 				}
-				if(player.moveStrafing != 0) {
-					player.motionX -= MathHelper.sin((float) Math.toRadians(player.rotationYawHead - 90)) * player.moveStrafing * 0.2F;
-					player.motionZ += MathHelper.cos((float) Math.toRadians(player.rotationYawHead - 90)) * player.moveStrafing * 0.2F;
+				if (hasStrafe) {
+					player.motionX += strafeX * player.moveStrafing * 0.2F;
+					player.motionZ += strafeZ * player.moveStrafing * 0.2F;
 				}
 
 				player.motionX *= 1.025D;
 				player.motionZ *= 1.025D;
 
-				if(!isSneaking) {
-					if(player.motionY < -1)
+				if (!isSneaking) {
+					if (player.motionY < -1.0D) {
 						player.motionY += 0.2D;
-					else if(player.motionY < -0.1)
+					} else if (player.motionY < -0.1D) {
 						player.motionY += 0.1D;
-					else if(player.motionY < 0)
-						player.motionY = 0;
+					} else if (player.motionY < 0.0D) {
+						player.motionY = 0.0D;
+					}
 				}
 
-				if(isJumping) {
-					if(isSneaking) {
-						player.motionY = 0;
+				if (isJumping) {
+					if (isSneaking) {
+						player.motionY = 0.0D;
 					} else {
 						player.motionY += 0.6D;
 					}
-				} else if(!isSneaking) {
-					player.motionY *= 0.5;
+				} else if (!isSneaking) {
+					player.motionY *= 0.5D;
 				}
 
-				player.fallDistance = 0;
+				player.fallDistance = 0.0F;
 
-				if(world.getTotalWorldTime() % 4 == 0)
+				if (world.getTotalWorldTime() % 4 == 0) {
 					world.playSound(null, player.posX, player.posY, player.posZ, HBMSoundHandler.immolatorShoot, SoundCategory.PLAYERS, 0.125F, 1.5F);
+				}
 			}
 		}
 
-		if(player.isSneaking() && !player.onGround) {
-			if(props.getEnableBackpack()) {
+		if (player.isSneaking() && !player.onGround) {
+			if (props.getEnableBackpack()) {
 				boolean isJumping2 = props.getKeyPressed(EnumKeybind.JETPACK);
-				if(!isJumping2) {
+				if (!isJumping2) {
 					player.motionY -= 0.45D;
 				}
 			} else {
@@ -162,15 +163,13 @@ public class ArmorDNT extends ArmorFSBPowered {
 			}
 		}
 	}
-	
+
 	@Override
 	public void handleAttack(LivingAttackEvent event, ArmorFSB chestplate) {
-
 		EntityLivingBase e = event.getEntityLiving();
 
-		if(ArmorFSB.hasFSBArmor(e)) {
-				
-			if(event.getSource().isExplosion()) {
+		if (ArmorFSB.hasFSBArmor(e)) {
+			if (event.getSource().isExplosion()) {
 				return;
 			}
 
@@ -178,46 +177,45 @@ public class ArmorDNT extends ArmorFSBPowered {
 			event.setCanceled(true);
 		}
 	}
-	
+
 	@Override
 	public void handleHurt(LivingHurtEvent event, ArmorFSB chestplate) {
-
 		EntityLivingBase e = event.getEntityLiving();
 
-		if(ArmorFSB.hasFSBArmor(e)) {
-				
-			if(event.getSource().isExplosion()) {
-				event.setAmount(event.getAmount()*0.001F);
+		if (ArmorFSB.hasFSBArmor(e)) {
+			if (event.getSource().isExplosion()) {
+				event.setAmount(event.getAmount() * 0.001F);
 				return;
 			}
-			
+
 			event.setAmount(0);
 		}
 	}
 
-	public static String getColor(long a, long b){
-		float fraction = 100F * a/b;
-		if(fraction > 75)
+	public static String getColor(long a, long b) {
+		float fraction = 100F * a / Math.max(b, 1L);
+		if (fraction > 75) {
 			return "§a";
-		if(fraction > 25)
+		}
+		if (fraction > 25) {
 			return "§e";
+		}
 		return "§c";
 	}
-	
+
 	@Override
-	public void addInformation(ItemStack stack, World worldIn, List<String> list, ITooltipFlag flagIn){
+	public void addInformation(ItemStack stack, World worldIn, List<String> list, ITooltipFlag flagIn) {
 		long power = getCharge(stack);
-    	list.add("Charge: " + getColor(power, maxPower) + Library.getShortNumber(power) + " §2/ " + Library.getShortNumber(maxPower));
+		list.add("Charge: " + getColor(power, maxPower) + Library.getShortNumber(power) + " §2/ " + Library.getShortNumber(maxPower));
 
 		list.add(TextFormatting.GOLD + I18nUtil.resolveKey("armor.fullSetBonus"));
 
-		if(!effects.isEmpty()) {
-
-			for(PotionEffect effect : effects) {
+		if (!effects.isEmpty()) {
+			for (PotionEffect effect : effects) {
 				list.add(TextFormatting.AQUA + "  " + I18n.format(effect.getEffectName()));
 			}
 		}
-		
+
 		list.add(TextFormatting.YELLOW + "  " + I18nUtil.resolveKey("armor.explosionImmune"));
 		list.add(TextFormatting.YELLOW + "  " + I18nUtil.resolveKey("armor.cap", 5));
 		list.add(TextFormatting.YELLOW + "  " + I18nUtil.resolveKey("armor.modifier", 0.001F));

@@ -6,10 +6,9 @@ import java.util.List;
 import java.util.Map.Entry;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.items.special.ItemBedrockOre;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
-import com.hbm.inventory.BedrockOreRegistry;
 import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemBedrockOre;
 
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.ingredients.VanillaTypes;
@@ -23,88 +22,70 @@ import net.minecraftforge.oredict.OreDictionary;
 
 public class ShredderRecipes {
 
-	public static LinkedHashMap<ComparableStack, ItemStack> shredderRecipes = new LinkedHashMap<ComparableStack, ItemStack>();
+	public static final LinkedHashMap<ComparableStack, ItemStack> shredderRecipes = new LinkedHashMap<>();
 	public static List<ShredderRecipe> jeiShredderRecipes = null;
-	
+
 	public static void registerShredder() {
-		
 		String[] names = OreDictionary.getOreNames();
-		
-		for(int i = 0; i < names.length; i++) {
-			
-			String name = names[i];
-			
-			//if the dict contains invalid names, skip
-			if(name == null || name.isEmpty())
+
+		for (String name : names) {
+			if (name == null || name.isEmpty()) {
 				continue;
-			
+			}
+
 			List<ItemStack> matches = OreDictionary.getOres(name);
-			
-			//if the name isn't assigned to an ore, also skip
-			if(matches == null || matches.isEmpty())
+			if (matches == null || matches.isEmpty()) {
 				continue;
+			}
 
-			if(name.length() > 5 && name.substring(0, 5).equals("ingot")) {
+			if (name.length() > 5 && name.startsWith("ingot")) {
 				ItemStack dust = getDustByName(name.substring(5));
-				
-				if(dust != null && dust.getItem() != ModItems.scrap) {
-
-					for(ItemStack stack : matches) {
+				if (dust != null && dust.getItem() != ModItems.scrap) {
+					for (ItemStack stack : matches) {
 						shredderRecipes.put(new ComparableStack(stack), dust);
 					}
 				}
-			} else if(name.length() > 6 && name.substring(0, 6).equals("nugget")) {
+			} else if (name.length() > 6 && name.startsWith("nugget")) {
 				ItemStack dust = getTinyDustByName(name.substring(6));
-				
-				if(dust != null && dust.getItem() != ModItems.scrap) {
-
-					for(ItemStack stack : matches) {
+				if (dust != null && dust.getItem() != ModItems.scrap) {
+					for (ItemStack stack : matches) {
 						shredderRecipes.put(new ComparableStack(stack), dust);
 					}
 				}
-			} else if(name.length() > 3 && name.substring(0, 3).equals("ore")) {
+			} else if (name.length() > 3 && name.startsWith("ore")) {
 				ItemStack dust = getDustByName(name.substring(3));
-				
-				if(dust != null && dust.getItem() != ModItems.scrap) {
-					
+				if (dust != null && dust.getItem() != ModItems.scrap) {
 					dust.setCount(2);
-
-					for(ItemStack stack : matches) {
+					for (ItemStack stack : matches) {
 						shredderRecipes.put(new ComparableStack(stack), dust);
 					}
 				}
-			} else if(name.length() > 5 && name.substring(0, 5).equals("block")) {
+			} else if (name.length() > 5 && name.startsWith("block")) {
 				ItemStack dust = getDustByName(name.substring(5));
-				
-				if(dust != null && dust.getItem() != ModItems.scrap) {
-					
+				if (dust != null && dust.getItem() != ModItems.scrap) {
 					dust.setCount(9);
-
-					for(ItemStack stack : matches) {
+					for (ItemStack stack : matches) {
 						shredderRecipes.put(new ComparableStack(stack), dust);
 					}
 				}
-			} else if(name.length() > 3 && name.substring(0, 3).equals("gem")) {
+			} else if (name.length() > 3 && name.startsWith("gem")) {
 				ItemStack dust = getDustByName(name.substring(3));
-				
-				if(dust != null && dust.getItem() != ModItems.scrap) {
-
-					for(ItemStack stack : matches) {
+				if (dust != null && dust.getItem() != ModItems.scrap) {
+					for (ItemStack stack : matches) {
 						shredderRecipes.put(new ComparableStack(stack), dust);
 					}
 				}
-			} else if(name.length() > 3 && name.substring(0, 4).equals("dust")) {
-
-				for(ItemStack stack : matches) {
-					if(stack != null && !stack.isEmpty() && Item.REGISTRY.getNameForObject(stack.getItem()) != null)
+			} else if (name.length() > 4 && name.startsWith("dust")) {
+				for (ItemStack stack : matches) {
+					if (stack != null && !stack.isEmpty() && Item.REGISTRY.getNameForObject(stack.getItem()) != null) {
 						shredderRecipes.put(new ComparableStack(stack), new ItemStack(ModItems.dust));
+					}
 				}
 			}
 		}
 	}
-	
-	public static void registerOverrides() {
 
+	public static void registerOverrides() {
 		ShredderRecipes.setRecipe(ModItems.scrap, new ItemStack(ModItems.dust));
 		ShredderRecipes.setRecipe(ModItems.dust, new ItemStack(ModItems.dust));
 		ShredderRecipes.setRecipe(Blocks.GLOWSTONE, new ItemStack(Items.GLOWSTONE_DUST, 4));
@@ -162,7 +143,6 @@ public class ShredderRecipes {
 		ShredderRecipes.setRecipe(ModBlocks.ore_tektite_osmiridium, new ItemStack(ModItems.powder_tektite, 1));
 		ShredderRecipes.setRecipe(ModBlocks.ore_rare, new ItemStack(ModItems.powder_desh_mix, 1));
 		ShredderRecipes.setRecipe(Blocks.DIAMOND_ORE, new ItemStack(ModBlocks.gravel_diamond, 2));
-		// ShredderRecipes.setRecipe(ModBlocks.boxcar, new ItemStack(ModItems.powder_steel, 32));
 		ShredderRecipes.setRecipe(ModItems.ingot_schrabidate, new ItemStack(ModItems.powder_schrabidate, 1));
 		ShredderRecipes.setRecipe(ModBlocks.block_schrabidate, new ItemStack(ModItems.powder_schrabidate, 9));
 		ShredderRecipes.setRecipe(ModItems.coal_infernal, new ItemStack(ModItems.powder_coal, 3));
@@ -204,7 +184,7 @@ public class ShredderRecipes {
 		ShredderRecipes.setRecipe(ModBlocks.deco_pipe_framed_green_rusted, new ItemStack(ModItems.powder_steel, 1));
 		ShredderRecipes.setRecipe(ModBlocks.deco_pipe_framed_red, new ItemStack(ModItems.powder_steel, 1));
 		ShredderRecipes.setRecipe(ModBlocks.deco_pipe_framed_marked, new ItemStack(ModItems.powder_steel, 1));
-		
+
 		ShredderRecipes.setRecipe(ModItems.ingot_schraranium, new ItemStack(ModItems.nugget_schrabidium, 2));
 		ShredderRecipes.setRecipe(ModItems.crystal_coal, new ItemStack(ModItems.powder_coal, 3));
 		ShredderRecipes.setRecipe(ModItems.crystal_iron, new ItemStack(ModItems.powder_iron, 3));
@@ -235,7 +215,6 @@ public class ShredderRecipes {
 		ShredderRecipes.setRecipe(ModItems.crystal_cobalt, new ItemStack(ModItems.powder_cobalt, 3));
 		ShredderRecipes.setRecipe(ModItems.crystal_cinnebar, new ItemStack(ModItems.cinnebar, 3));
 		ShredderRecipes.setRecipe(ModItems.crystal_asbestos, new ItemStack(ModItems.powder_asbestos, 3));
-		
 		ShredderRecipes.setRecipe(ModBlocks.steel_poles, new ItemStack(ModItems.powder_steel_tiny, 3));
 		ShredderRecipes.setRecipe(ModBlocks.pole_top, new ItemStack(ModItems.powder_tungsten, 4));
 		ShredderRecipes.setRecipe(ModBlocks.tape_recorder, new ItemStack(ModItems.powder_steel, 1));
@@ -260,24 +239,18 @@ public class ShredderRecipes {
 		ShredderRecipes.setRecipe(ModBlocks.chain, new ItemStack(ModItems.powder_steel_tiny, 1));
 		ShredderRecipes.setRecipe(ModBlocks.steel_grate, new ItemStack(ModItems.powder_steel_tiny, 3));
 		ShredderRecipes.setRecipe(ModItems.pipes_steel, new ItemStack(ModItems.powder_steel, 27));
-		
-		ShredderRecipes.setRecipe(ModItems.ingot_schrabidate, new ItemStack(ModItems.powder_schrabidate, 1));
-		ShredderRecipes.setRecipe(ModBlocks.block_schrabidate, new ItemStack(ModItems.powder_schrabidate, 9));
+
 		ShredderRecipes.setRecipe(ModItems.ingot_ac227, new ItemStack(ModItems.powder_ac227, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_co60, new ItemStack(ModItems.powder_co60, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_ra226, new ItemStack(ModItems.powder_ra226, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_sr90, new ItemStack(ModItems.powder_sr90, 1));
-		ShredderRecipes.setRecipe(ModItems.ingot_ra226, new ItemStack(ModItems.powder_ra226, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_pb209, new ItemStack(ModItems.powder_pb209, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_astatine, new ItemStack(ModItems.powder_astatine, 1));
-
 		ShredderRecipes.setRecipe(ModItems.ingot_tennessine, new ItemStack(ModItems.powder_tennessine, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_bromine, new ItemStack(ModItems.powder_bromine, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_caesium, new ItemStack(ModItems.powder_caesium, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_cerium, new ItemStack(ModItems.powder_cerium, 1));
-		ShredderRecipes.setRecipe(ModItems.ingot_co60, new ItemStack(ModItems.powder_co60, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_strontium, new ItemStack(ModItems.powder_strontium, 1));
-		ShredderRecipes.setRecipe(ModItems.ingot_sr90, new ItemStack(ModItems.powder_sr90, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_iodine, new ItemStack(ModItems.powder_iodine, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_i131, new ItemStack(ModItems.powder_i131, 1));
 		ShredderRecipes.setRecipe(ModItems.ingot_radspice, new ItemStack(ModItems.powder_radspice, 1));
@@ -298,15 +271,15 @@ public class ShredderRecipes {
 		ShredderRecipes.setRecipe(ModItems.turret_tau_ammo, new ItemStack(ModItems.powder_uranium, 4));
 		ShredderRecipes.setRecipe(ModBlocks.ore_nether_coal, new ItemStack(ModItems.coal_infernal, 2));
 		ShredderRecipes.setRecipe(ModBlocks.ore_cinnebar, new ItemStack(ModItems.cinnebar, 2));
-		
-		for(int i = 0; i < 16; i++) {
+
+		for (int i = 0; i < 16; i++) {
 			ShredderRecipes.setRecipe(new ItemStack(Blocks.STAINED_HARDENED_CLAY, 1, i), new ItemStack(Items.CLAY_BALL, 4));
 			ShredderRecipes.setRecipe(new ItemStack(Blocks.WOOL, 1, i), new ItemStack(Items.STRING, 4));
 		}
 
-		for(Integer oreMeta : BedrockOreRegistry.oreIndexes.keySet()) {
+		for (Integer oreMeta : BedrockOreRegistry.oreIndexes.keySet()) {
 			int type = ItemBedrockOre.getOutType(oreMeta);
-			if(type == 0 || type == 1){
+			if (type == 0 || type == 1) {
 				ShredderRecipes.setRecipe(new ItemStack(ModItems.ore_bedrock, 1, oreMeta), new ItemStack(ModItems.ore_bedrock_enriched, 2, oreMeta));
 				ShredderRecipes.setRecipe(new ItemStack(ModItems.ore_bedrock_cleaned, 1, oreMeta), new ItemStack(ModItems.ore_bedrock_enriched, 2, oreMeta));
 				ShredderRecipes.setRecipe(new ItemStack(ModItems.ore_bedrock_deepcleaned, 1, oreMeta), new ItemStack(ModItems.ore_bedrock_enriched, 2, oreMeta));
@@ -321,88 +294,86 @@ public class ShredderRecipes {
 		setRecipe("crystalCertusQuartz", "dustCertusQuartz");
 		setRecipe("enderpearl", "dustEnderPearl");
 	}
-	
+
 	public static ItemStack getDustByName(String name) {
-		
 		return getOredictByName("dust" + name);
 	}
 
 	public static ItemStack getTinyDustByName(String name) {
-		
 		return getOredictByName("dustTiny" + name);
 	}
 
 	public static ItemStack getOredictByName(String name) {
-		
 		List<ItemStack> matches = OreDictionary.getOres(name);
-		if(matches != null && !matches.isEmpty())
+		if (matches != null && !matches.isEmpty()) {
 			return matches.get(0).copy();
-		
+		}
 		return new ItemStack(ModItems.scrap);
 	}
-	
+
 	public static void setRecipe(Item in, ItemStack out) {
-		
 		shredderRecipes.put(new ComparableStack(in), out);
+		jeiShredderRecipes = null;
 	}
-	
+
 	public static void setRecipe(Block in, ItemStack out) {
-		
 		shredderRecipes.put(new ComparableStack(in), out);
+		jeiShredderRecipes = null;
 	}
-	
+
 	public static void setRecipe(ItemStack in, ItemStack out) {
-		
 		shredderRecipes.put(new ComparableStack(in), out);
+		jeiShredderRecipes = null;
 	}
 
 	public static void setRecipe(String in, String out) {
-		if(OreDictionary.doesOreNameExist(in) && OreDictionary.doesOreNameExist(out)) 
-			setRecipe(getOredictByName(in), getOredictByName(out));
+		if (OreDictionary.doesOreNameExist(in) && OreDictionary.doesOreNameExist(out)) {
+			ItemStack outStack = getOredictByName(out);
+			if (outStack.getItem() != ModItems.scrap) {
+				for (ItemStack inStack : OreDictionary.getOres(in)) {
+					setRecipe(inStack, outStack.copy());
+				}
+			}
+		}
 	}
 
 	public static void removeRecipe(ItemStack in) {
-		
 		shredderRecipes.remove(new ComparableStack(in));
+		jeiShredderRecipes = null;
 	}
-	
+
 	public static List<ShredderRecipe> getShredderRecipes() {
-		
-		if(jeiShredderRecipes == null){
-			jeiShredderRecipes = new ArrayList<ShredderRecipe>();
-			for(Entry<ComparableStack, ItemStack> e : shredderRecipes.entrySet()){
+		if (jeiShredderRecipes == null) {
+			jeiShredderRecipes = new ArrayList<>(shredderRecipes.size());
+			for (Entry<ComparableStack, ItemStack> e : shredderRecipes.entrySet()) {
 				jeiShredderRecipes.add(new ShredderRecipe(e.getKey().toStack(), e.getValue()));
 			}
 		}
-		
 		return jeiShredderRecipes;
 	}
-	
+
 	public static ItemStack getShredderResult(ItemStack stack) {
-		
-		if(stack == null || stack.getItem() == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return new ItemStack(ModItems.scrap);
-		
+		}
 		ItemStack sta = shredderRecipes.get(new ComparableStack(stack).makeSingular());
-		
-		return sta == null ? new ItemStack(ModItems.scrap) : sta;
+		return sta == null ? new ItemStack(ModItems.scrap) : sta.copy();
 	}
-	
+
 	public static class ShredderRecipe implements IRecipeWrapper {
-		
+
 		private final ItemStack input;
 		private final ItemStack output;
-		
+
 		public ShredderRecipe(ItemStack input, ItemStack output) {
 			this.input = input;
-			this.output = output; 
+			this.output = output;
 		}
-		
+
 		@Override
 		public void getIngredients(IIngredients ingredients) {
 			ingredients.setInput(VanillaTypes.ITEM, input);
 			ingredients.setOutput(VanillaTypes.ITEM, output);
 		}
-		
 	}
 }

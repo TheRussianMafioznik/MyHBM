@@ -1,6 +1,5 @@
 package com.hbm.inventory;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 
@@ -12,11 +11,10 @@ import net.minecraft.item.ItemStack;
 
 public class WasteDrumRecipes {
 
-	public static LinkedHashMap<ComparableStack, ItemStack> recipes = new LinkedHashMap<>();
-	private static HashSet<ComparableStack> outputs = new HashSet<>();
-	
-	public static void registerRecipes() {
+	public static final LinkedHashMap<ComparableStack, ItemStack> recipes = new LinkedHashMap<>();
+	private static final HashSet<ComparableStack> outputs = new HashSet<>();
 
+	public static void registerRecipes() {
 		// Старые рецепты вашего форка
 		addRecipe(ModItems.waste_uranium_hot, new ItemStack(ModItems.waste_uranium, 1));
 		addRecipe(ModItems.waste_thorium_hot, new ItemStack(ModItems.waste_thorium, 1));
@@ -24,59 +22,74 @@ public class WasteDrumRecipes {
 		addRecipe(ModItems.waste_mox_hot, new ItemStack(ModItems.waste_mox, 1));
 		addRecipe(ModItems.waste_schrabidium_hot, new ItemStack(ModItems.waste_schrabidium, 1));
 
-		// СЮДА мы добавим рецепты охлаждения отработанных стержней ZIRNOX после их переноса
+		// Рецепты охлаждения отработанных стержней ZIRNOX
 		addRecipe(ModItems.waste_natural_uranium_hot, new ItemStack(ModItems.waste_natural_uranium, 1));
-        addRecipe(ModItems.waste_u233_hot, new ItemStack(ModItems.waste_u233, 1));
-        addRecipe(ModItems.waste_u235_hot, new ItemStack(ModItems.waste_u235, 1));
-        addRecipe(ModItems.waste_zfb_mox_hot, new ItemStack(ModItems.waste_zfb_mox, 1));
+		addRecipe(ModItems.waste_u233_hot, new ItemStack(ModItems.waste_u233, 1));
+		addRecipe(ModItems.waste_u235_hot, new ItemStack(ModItems.waste_u235, 1));
+		addRecipe(ModItems.waste_zfb_mox_hot, new ItemStack(ModItems.waste_zfb_mox, 1));
 	}
 
 	public static void addRecipe(ComparableStack input, ItemStack output) {
-		recipes.put(input, output);
-		outputs.add(new ComparableStack(output));
+		if (input == null || output == null || output.isEmpty()) {
+			return;
+		}
+		recipes.put(input.makeSingular(), output);
+		outputs.add(new ComparableStack(output).makeSingular());
 	}
 
 	public static void addRecipe(ItemStack input, ItemStack output) {
-		addRecipe(new ComparableStack(input), output);
+		if (input != null && !input.isEmpty()) {
+			addRecipe(new ComparableStack(input), output);
+		}
 	}
 
 	public static void addRecipe(Item input, ItemStack output) {
-		addRecipe(new ComparableStack(input), output);
+		if (input != null) {
+			addRecipe(new ComparableStack(input), output);
+		}
 	}
-	
+
 	public static ItemStack getOutput(ItemStack stack) {
-		if(stack == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return null;
-		return recipes.get(new ComparableStack(stack));
+		}
+		ItemStack out = recipes.get(new ComparableStack(stack).makeSingular());
+		return out != null ? out.copy() : null;
 	}
 
 	public static ItemStack getOutput(Item item) {
-		if(item == null)
+		if (item == null) {
 			return null;
-		return recipes.get(new ComparableStack(item));
+		}
+		ItemStack out = recipes.get(new ComparableStack(item));
+		return out != null ? out.copy() : null;
 	}
 
 	public static boolean hasRecipe(ItemStack stack) {
-		if(stack == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return false;
-		return recipes.containsKey(new ComparableStack(stack));
+		}
+		return recipes.containsKey(new ComparableStack(stack).makeSingular());
 	}
 
 	public static boolean hasRecipe(Item item) {
-		if(item == null)
+		if (item == null) {
 			return false;
+		}
 		return recipes.containsKey(new ComparableStack(item));
 	}
 
 	public static boolean isCold(ItemStack stack) {
-		if(stack == null || stack.isEmpty())
+		if (stack == null || stack.isEmpty()) {
 			return false;
-		return outputs.contains(new ComparableStack(stack));
+		}
+		return outputs.contains(new ComparableStack(stack).makeSingular());
 	}
 
 	public static boolean isCold(Item item) {
-		if(item == null)
+		if (item == null) {
 			return false;
+		}
 		return outputs.contains(new ComparableStack(item));
 	}
 }

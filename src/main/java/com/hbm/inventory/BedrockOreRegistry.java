@@ -12,14 +12,18 @@ import com.hbm.config.CompatibilityConfig;
 import com.hbm.forgefluid.ModForgeFluids;
 import com.hbm.interfaces.Spaghetti;
 import com.hbm.lib.Library;
+import com.hbm.util.I18nUtil;
 import com.hbm.util.WeightedRandomObject;
 
 import net.minecraft.block.Block;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.WeightedRandom;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.oredict.OreDictionary;
 
 @Spaghetti("everything")
@@ -148,6 +152,17 @@ public class BedrockOreRegistry {
 	}
 
 	public static String getOreName(String oreName) {
+		if (oreName == null || oreName.length() <= 3) {
+			return "Unknown";
+		}
+		String key = "bedrockore." + oreName;
+		if (FMLCommonHandler.instance().getSide() == Side.CLIENT && I18n.hasKey(key)) {
+			return I18n.format(key).trim();
+		}
+		String resolved = I18nUtil.resolveKey(key);
+		if (!resolved.equals(key)) {
+			return resolved.trim();
+		}
 		return CAMEL_CASE_PATTERN.matcher(oreName.substring(3)).replaceAll(" $1").trim();
 	}
 
@@ -179,7 +194,11 @@ public class BedrockOreRegistry {
 	}
 
 	public static ItemStack getResource(String ore) {
-		List<ItemStack> outputs = OreDictionary.getOres(oreResults.get(ore));
+		String resName = oreResults.get(ore);
+		if (resName == null) {
+			return new ItemStack(Items.AIR);
+		}
+		List<ItemStack> outputs = OreDictionary.getOres(resName);
 		if (!outputs.isEmpty()) return outputs.get(0);
 		return new ItemStack(Items.AIR);
 	}

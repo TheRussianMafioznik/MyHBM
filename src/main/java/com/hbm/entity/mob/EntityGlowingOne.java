@@ -65,16 +65,17 @@ public class EntityGlowingOne extends EntityZombie implements IRadiationImmune {
     }
 
     public static void convertToGlow(World world, EntityZombie zombie){
-    	if(zombie instanceof EntityGlowingOne)
+    	if(zombie instanceof EntityGlowingOne || zombie.isDead || world.isRemote)
     		return;
+    	if(!world.isBlockLoaded(zombie.getPosition()))
+    		return;
+
     	EntityGlowingOne glowing = new EntityGlowingOne(world);
     	glowing.setChild(zombie.isChild());
 		glowing.setLocationAndAngles(zombie.posX, zombie.posY, zombie.posZ, zombie.rotationYaw, zombie.rotationPitch);
 
-		if(!zombie.isDead)
-			if(!world.isRemote)
-				world.spawnEntity(glowing);
 		zombie.setDead();
+		world.spawnEntity(glowing);
     }
 
     @Override

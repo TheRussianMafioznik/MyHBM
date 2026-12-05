@@ -10,6 +10,7 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
+@SuppressWarnings("deprecation")
 public class ItemTsar extends ItemHazard {
 
 	public ItemTsar(float radiation, String s) {

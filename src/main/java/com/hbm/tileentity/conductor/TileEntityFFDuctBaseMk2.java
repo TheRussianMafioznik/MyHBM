@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.forgefluid.FFPipeNetworkMk2;
-import com.hbm.forgefluid.PressurizedFluids;
 import com.hbm.forgefluid.FFUtils;
+import com.hbm.forgefluid.PressurizedFluids;
 import com.hbm.interfaces.IFluidPipeMk2;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.PipeUpdatePacket;
@@ -84,28 +84,16 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 		}
 	}
 
-	/**
-	 * Sets the fluid type without notifying neighbors, rebuilding the network, or syncing to
-	 * clients - those are the caller's responsibility. Used by bulk operations (the fluid
-	 * identifier's flood-fill) that batch these steps once for a whole region instead of once
-	 * per pipe, to avoid a packet storm and repeated full network rebuilds.
-	 */
 	public void setTypeSilent(Fluid f) {
 		type = f;
 		markDirty();
 	}
 
-	/** Recomputes the tileentity cache and connection mask without sending a PipeUpdatePacket. */
 	public void refreshLocalState() {
 		rebuildCache();
 		updateConnections();
 	}
 
-	/**
-	 * Syncs the current NBT state (incl. fluid type) to watching players and triggers a
-	 * blockstate resync so clients rerender connections. Does not touch the network - call
-	 * rebuildNetworks separately.
-	 */
 	public void syncToWatchers() {
 		IBlockState state = world.getBlockState(pos);
 		world.markAndNotifyBlock(pos, world.getChunk(pos), state, state, 2);
@@ -120,7 +108,6 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 	}
 
 	public Fluid getType() { return type; }
-
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound compound) {
 		super.writeToNBT(compound);
@@ -175,7 +162,7 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 			joinOrMakeNetwork();
 			onNeighborChange();
 		}
-		needsInitialization = false;
+		needsInitialization = true;
 	}
 
 	public void onNeighborChange() {
@@ -204,30 +191,43 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 			}
 		}
 		network.checkForRemoval(this);
-		for(int i = 0; i < tileentityCache.length; i++) tileentityCache[i] = null;
+				for (int i = 0; tileentityCache.length > i; i++) {
+			tileentityCache[i] = null;
+		}
 		this.network = null;
+		this.needsInitialization = true;
 	}
 
-	@Override public void invalidate() { super.invalidate(); }
+	@Override
+	public void invalidate() {
+		super.invalidate();
+	}
 
 	public static void breakBlock(World world, BlockPos pos) {
 		TileEntity te = world.getTileEntity(pos);
-		if(te instanceof TileEntityFFDuctBaseMk2) ((TileEntityFFDuctBaseMk2) te).isBeingDestroyed = true;
+		if (te instanceof TileEntityFFDuctBaseMk2) {
+			((TileEntityFFDuctBaseMk2) te).isBeingDestroyed = true;
+		}
 		rebuildNetworks(world, pos);
 	}
 
 	public static void rebuildNetworks(World world, BlockPos pos) {
 		TileEntity center = world.getTileEntity(pos);
-		for(EnumFacing e : EnumFacing.VALUES) {
+		for (EnumFacing e : EnumFacing.VALUES) {
 			TileEntity te = world.getTileEntity(pos.offset(e));
-			if(te instanceof IFluidPipeMk2) {
+			if (te instanceof IFluidPipeMk2) {
 				IFluidPipeMk2 pipe = (IFluidPipeMk2) te;
-				if(pipe.getNetwork() != null) pipe.getNetwork().destroy();
+				if (pipe.getNetwork() != null) {
+					pipe.getNetwork().destroy();
+				}
 			}
 		}
-		if(center instanceof IFluidPipeMk2 && ((IFluidPipeMk2) center).getNetwork() != null)
+		if (center instanceof IFluidPipeMk2 && ((IFluidPipeMk2) center).getNetwork() != null) {
 			((IFluidPipeMk2) center).getNetwork().destroy();
-		for(EnumFacing e : EnumFacing.VALUES) FFPipeNetworkMk2.buildNetwork(world.getTileEntity(pos.offset(e)));
+		}
+		for (EnumFacing e : EnumFacing.VALUES) {
+			FFPipeNetworkMk2.buildNetwork(world.getTileEntity(pos.offset(e)));
+		}
 		FFPipeNetworkMk2.buildNetwork(center);
 	}
 
@@ -236,6 +236,7 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 		List<FFPipeNetworkMk2> otherNetworks = new ArrayList<>();
 		for(EnumFacing e : EnumFacing.VALUES) {
 			BlockPos offset = pos.offset(e);
+			if(!world.isBlockLoaded(offset)) continue;
 			TileEntity te = world.getTileEntity(offset);
 			if(te instanceof IFluidPipeMk2) {
 				if(te instanceof TileEntityFFDuctBaseMk2 && ((TileEntityFFDuctBaseMk2) te).getPipeTier() != this.getPipeTier()) continue;
@@ -251,18 +252,21 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 			network = net; net.tryAdd(this);
 		}
 	}
-
 	protected boolean rebuildCache() {
 		boolean changed = false;
 		for(EnumFacing e : EnumFacing.VALUES) {
-			TileEntity te = world.getTileEntity(pos.offset(e));
+			BlockPos offset = pos.offset(e);
+			if(!world.isBlockLoaded(offset)) continue;
+			TileEntity te = world.getTileEntity(offset);
 			if(tileentityCache[e.getIndex()] == null) {
 				if(te != null) { if(network != null) network.tryAdd(te); tileentityCache[e.getIndex()] = te; changed = true; }
 			} else {
-				if(te == null) { if(network != null) network.checkForRemoval(tileentityCache[e.getIndex()]); tileentityCache[e.getIndex()] = null; changed = true; }
+				if(te == null || te.isInvalid()) { if(network != null) network.checkForRemoval(tileentityCache[e.getIndex()]); tileentityCache[e.getIndex()] = null; changed = true; }
 				else if(te != tileentityCache[e.getIndex()]) {
 					if(network != null) { network.checkForRemoval(tileentityCache[e.getIndex()]); network.tryAdd(te); }
 					tileentityCache[e.getIndex()] = te; changed = true;
+				} else if(network != null && !(te instanceof IFluidPipeMk2)) {
+					network.tryAdd(te);
 				}
 			}
 		}
@@ -311,6 +315,9 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 		int filled = network != null ? network.fill(toFill, doFill, null) : 0;
 
 		if (filled > 0 && doFill) {
+			if (world != null) {
+				lastFillWorldTime = world.getTotalWorldTime();
+			}
 			if (throughput != -1) {
 				transferredThisTick += filled;
 			}
@@ -323,14 +330,27 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 
 	@Override
 	public void update() {
-		if(world.isRemote || network == null || !extractionMode) return;
+		if(world.isRemote) return;
+
+		if (needsInitialization || network == null) {
+			if (network == null) {
+				joinOrMakeNetwork();
+			}
+			onNeighborChange();
+			needsInitialization = false;
+		} else if (world.getTotalWorldTime() % 20 == 0) {
+			if (rebuildCache()) {
+				updateConnections();
+			}
+		}
+
+		if(network == null || !extractionMode) return;
 
 		if (network.getType() == null) return;
 
 		int remaining = getRemainingThroughput();
 		if (remaining <= 0) return;
 
-		//the plain and the pressurized form of the pipe's fluid are different stacks, so both are pulled; receivers pick the one they take
 		for(boolean pressurized : new boolean[] { false, true }) {
 			FluidStack form = pressurized ? PressurizedFluids.make(network.getType(), 1) : new FluidStack(network.getType(), 1);
 
@@ -338,7 +358,9 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 			if (maxNetFill <= 0) continue;
 
 			for(EnumFacing e : EnumFacing.VALUES) {
-				TileEntity te = world.getTileEntity(pos.offset(e));
+				BlockPos offset = pos.offset(e);
+				if(!world.isBlockLoaded(offset)) continue;
+				TileEntity te = world.getTileEntity(offset);
 				if(te == null || te instanceof IFluidPipeMk2) continue;
 				if(!te.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, e.getOpposite())) continue;
 
@@ -363,6 +385,9 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 					int actuallyAccepted = network.fill(drained, true, te.getPos());
 
 					if (actuallyAccepted > 0) {
+						if (world != null) {
+							lastFillWorldTime = world.getTotalWorldTime();
+						}
 						if (throughput != -1) {
 							transferredThisTick += actuallyAccepted;
 						}
@@ -407,7 +432,9 @@ public class TileEntityFFDuctBaseMk2 extends TileEntity implements IFluidPipeMk2
 	public boolean hasExternalConnections() {
 		if (this.world == null) return false;
 		for (EnumFacing e : EnumFacing.VALUES) {
-			TileEntity te = world.getTileEntity(pos.offset(e));
+			BlockPos offset = pos.offset(e);
+			if (!world.isBlockLoaded(offset)) continue;
+			TileEntity te = world.getTileEntity(offset);
 			if (te != null && !(te instanceof IFluidPipeMk2)) {
 				if (te.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, e.getOpposite())) {
 					return true;

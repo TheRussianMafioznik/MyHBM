@@ -730,7 +730,6 @@ public class ClientProxy extends ServerProxy {
 		MinecraftForge.EVENT_BUS.register(new ModEventHandlerClient());
 		AdvancedModelLoader.registerModelHandler(new HmfModelLoader());
 		MinecraftForge.EVENT_BUS.register(theInfoSystem);
-        MinecraftForge.EVENT_BUS.register(theInfoSystem);
 		
 		HbmShaderManager.loadShaders();
 		
@@ -1186,10 +1185,12 @@ public class ClientProxy extends ServerProxy {
 		
 		switch(type) {
 		case 0:
-			
+			ParticleCloud.Factory cloudFactory = new ParticleCloud.Factory();
 			for(int i = 0; i < 10; i++) {
-				Particle smoke = new ParticleCloud.Factory().createParticle(EnumParticleTypes.CLOUD.getParticleID(), world, x + world.rand.nextGaussian(), y + world.rand.nextGaussian(), z + world.rand.nextGaussian(), 0.0, 0.0, 0.0);
-				Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
+				Particle smoke = cloudFactory.createParticle(EnumParticleTypes.CLOUD.getParticleID(), world, x + world.rand.nextGaussian(), y + world.rand.nextGaussian(), z + world.rand.nextGaussian(), 0.0, 0.0, 0.0);
+				if(smoke != null) {
+					Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
+				}
 			}
 			break;
 			
@@ -1346,9 +1347,9 @@ public class ClientProxy extends ServerProxy {
 	@Override
 	public void effectNT(NBTTagCompound data) {
 		World world = Minecraft.getMinecraft().world;
-		if(world == null)
-			return;
 		EntityPlayer player = Minecraft.getMinecraft().player;
+		if(world == null || player == null)
+			return;
 		Random rand = world.rand;
 		String type = data.getString("type");
 		double x = data.getDouble("posX");
@@ -1509,24 +1510,23 @@ public class ClientProxy extends ServerProxy {
 				}
 			}
 			
-			if("meteor".equals(mode)) {
-				
-				if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).length() > 350)
+			if ("meteor".equals(mode)) {
+				double dx = player.posX - x;
+				double dy = player.posY - y;
+				double dz = player.posZ - z;
+				if (dx * dx + dy * dy + dz * dz > 600.0 * 600.0) {
 					return;
-	
+				}
+
 				int count = Math.max(1, data.getInteger("count"));
 				double width = data.getDouble("width");
-				
-				for(int i = 0; i < count; i++) {
-					if(GeneralConfig.instancedParticles){
-						ParticleRocketFlameInstanced fx = new ParticleRocketFlameInstanced(world, x + rand.nextGaussian() * width, y + rand.nextGaussian() * width, z + rand.nextGaussian() * width);
-						InstancedParticleRenderer.addParticle(fx);
-					} else {
-						ParticleRocketFlame fx = new ParticleRocketFlame(world, x + rand.nextGaussian() * width, y + rand.nextGaussian() * width, z + rand.nextGaussian() * width);
-						Minecraft.getMinecraft().effectRenderer.addEffect(fx);
-					}
+
+				for (int i = 0; i < count; i++) {
+					ParticleRocketFlame fx = new ParticleRocketFlame(world, x + rand.nextGaussian() * width, y + rand.nextGaussian() * width, z + rand.nextGaussian() * width);
+					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 				}
 			}
+
 		}
 		
 		if("ufo".equals(type)) {

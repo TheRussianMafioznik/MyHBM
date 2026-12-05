@@ -1122,6 +1122,9 @@ public class ModEventHandlerClient {
 	public void renderWorld(RenderWorldLastEvent evt) {
 		HbmShaderManager2.createInvMVP();
 		GlStateManager.enableDepth();
+				if (Minecraft.getMinecraft().world == null || Minecraft.getMinecraft().player == null || Minecraft.getMinecraft().getRenderViewEntity() == null) {
+			return;
+		}
 		List<Entity> list = Minecraft.getMinecraft().world.loadedEntityList;
 		ClientProxy.renderingConstant = true;
 
@@ -1160,6 +1163,7 @@ public class ModEventHandlerClient {
 		ItemStack stack = Minecraft.getMinecraft().player.getHeldItemMainhand();
 		if(ItemGunShotty.hasHookedEntity(Minecraft.getMinecraft().world, stack)) {
 			Entity e = ItemGunShotty.getHookedEntity(Minecraft.getMinecraft().world, stack);
+					if (e != null) {
 			
 			//Left/right, up/down, forward/backward
 			Vec3d ssgChainPos = new Vec3d(-0.08, -0.1, 0.35);
@@ -1207,7 +1211,7 @@ public class ModEventHandlerClient {
 			Tessellator.instance.draw();
 			GL11.glPopMatrix();
 		}		
-		
+	}
 		int dist = 300;
 		int x = 0;
 		int y = 500;
@@ -1603,6 +1607,7 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void preRenderEvent(RenderLivingEvent.Pre<EntityLivingBase> event) {
 		EntityPlayer player = Minecraft.getMinecraft().player;
+				if (player == null) return;
 		if(ArmorFSB.hasFSBArmor(player) && HbmCapability.getData(player).getEnableHUD()) {
 			ItemStack plate = player.inventory.armorInventory.get(2);
 			ArmorFSB chestplate = (ArmorFSB)plate.getItem();
@@ -1640,6 +1645,7 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void onOverlayRender(RenderGameOverlayEvent.Pre event) {
 		EntityPlayer player = Minecraft.getMinecraft().player;
+		if (player == null) return;
 		if(event.getType() == ElementType.CROSSHAIRS && player.getHeldItemMainhand().getItem() == ModItems.gun_supershotgun && !ItemGunShotty.hasHookedEntity(player.world, player.getHeldItemMainhand())) {
 			float x1 = ItemGunShotty.prevScreenPos.x + (ItemGunShotty.screenPos.x - ItemGunShotty.prevScreenPos.x) * event.getPartialTicks();
 			float y1 = ItemGunShotty.prevScreenPos.y + (ItemGunShotty.screenPos.y - ItemGunShotty.prevScreenPos.y) * event.getPartialTicks();
@@ -1830,6 +1836,7 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void clickHandler(MouseEvent event) {
 		EntityPlayer player = Minecraft.getMinecraft().player;
+		if (player == null) return;
 		if(event.getButton() == 1 && !event.isButtonstate())
 			ItemSwordCutter.canClick = true;
 

@@ -19,7 +19,6 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockPos.MutableBlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 
 public class ItemWand extends Item {
@@ -27,104 +26,113 @@ public class ItemWand extends Item {
 	public ItemWand(String s) {
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
-		
+
 		ModItems.ALL_ITEMS.add(this);
 	}
-	
+
 	@Override
 	public void addInformation(ItemStack itemstack, World worldIn, List<String> list, ITooltipFlag flagIn) {
 		list.add(I18nUtil.resolveKey("desc.creative"));
 		list.add(I18nUtil.resolveKey("desc.contructionwand.1"));
 		list.add(I18nUtil.resolveKey("desc.contructionwand.2"));
 		list.add(I18nUtil.resolveKey("desc.contructionwand.3"));
-		
-		if(itemstack.getTagCompound() != null &&
-				!(itemstack.getTagCompound().getInteger("x") == 0 &&
-						itemstack.getTagCompound().getInteger("y") == 0 &&
-								itemstack.getTagCompound().getInteger("z") == 0))
-		{
-			list.add(I18nUtil.resolveKey("desc.contructionwand.pos", itemstack.getTagCompound().getInteger("x"), itemstack.getTagCompound().getInteger("y"), itemstack.getTagCompound().getInteger("z")));
+
+		NBTTagCompound tag = itemstack.getTagCompound();
+		if (tag != null && (tag.getBoolean("hasPos") || tag.getInteger("x") != 0 || tag.getInteger("y") != 0 || tag.getInteger("z") != 0)) {
+			list.add(I18nUtil.resolveKey("desc.contructionwand.pos", tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z")));
 		} else {
 			list.add(I18nUtil.resolveKey("desc.contructionwand.posnoset"));
 		}
-		if(itemstack.getTagCompound() != null)
-			list.add(I18nUtil.resolveKey("desc.contructionwand.blocksaved", I18nUtil.resolveKey(Block.getBlockById(itemstack.getTagCompound().getInteger("block")).getTranslationKey())));
+		if (tag != null) {
+			Block savedBlock = Block.getBlockById(tag.getInteger("block"));
+			list.add(I18nUtil.resolveKey("desc.contructionwand.blocksaved", I18nUtil.resolveKey(savedBlock.getTranslationKey())));
+		}
 	}
-	
+
 	@SuppressWarnings("deprecation")
 	@Override
 	public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
 		ItemStack stack = player.getHeldItem(hand);
-		if(stack.getTagCompound() == null)
-		{
-			stack.setTagCompound(new NBTTagCompound());
+		NBTTagCompound tag = stack.getTagCompound();
+		if (tag == null) {
+			tag = new NBTTagCompound();
+			stack.setTagCompound(tag);
 		}
-		
-		if(player.isSneaking())
-		{
+
+		if (player.isSneaking()) {
 			IBlockState state = world.getBlockState(pos);
-			stack.getTagCompound().setInteger("block", Block.getIdFromBlock(state.getBlock()));
-			stack.getTagCompound().setInteger("meta", state.getBlock().getMetaFromState(state));
-			if(world.isRemote)
-				player.sendMessage(new TextComponentTranslation("chat.constructionwand.setblock").appendSibling(new TextComponentTranslation(Block.getBlockById(stack.getTagCompound().getInteger("block")).getTranslationKey())));
+			int blockId = Block.getIdFromBlock(state.getBlock());
+			tag.setInteger("block", blockId);
+			tag.setInteger("meta", state.getBlock().getMetaFromState(state));
+			if (world.isRemote) {
+				player.sendMessage(new TextComponentTranslation("chat.constructionwand.setblock")
+						.appendSibling(new TextComponentTranslation(Block.getBlockById(blockId).getTranslationKey())));
+			}
 		} else {
-			if(stack.getTagCompound().getInteger("x") == 0 &&
-					stack.getTagCompound().getInteger("y") == 0 &&
-					stack.getTagCompound().getInteger("z") == 0)
-			{
-				stack.getTagCompound().setInteger("x", pos.getX());
-				stack.getTagCompound().setInteger("y", pos.getY());
-				stack.getTagCompound().setInteger("z", pos.getZ());
-				if(world.isRemote)
+			boolean hasPos = tag.getBoolean("hasPos") || tag.getInteger("x") != 0 || tag.getInteger("y") != 0 || tag.getInteger("z") != 0;
+			if (!hasPos) {
+				tag.setBoolean("hasPos", true);
+				tag.setInteger("x", pos.getX());
+				tag.setInteger("y", pos.getY());
+				tag.setInteger("z", pos.getZ());
+				if (world.isRemote) {
 					player.sendMessage(new TextComponentTranslation("chat.posset"));
+				}
 			} else {
-				
-				int x = stack.getTagCompound().getInteger("x");
-				int y = stack.getTagCompound().getInteger("y");
-				int z = stack.getTagCompound().getInteger("z");
-				
-				stack.getTagCompound().setInteger("x", 0);
-				stack.getTagCompound().setInteger("y", 0);
-				stack.getTagCompound().setInteger("z", 0);
-				
-				if(!world.isRemote)
-				{
+				int x = tag.getInteger("x");
+				int y = tag.getInteger("y");
+				int z = tag.getInteger("z");
+
+				tag.setBoolean("hasPos", false);
+				tag.setInteger("x", 0);
+				tag.setInteger("y", 0);
+				tag.setInteger("z", 0);
+
+				if (!world.isRemote) {
+					IBlockState fillState = Block.getBlockById(tag.getInteger("block")).getStateFromMeta(tag.getInteger("meta"));
 					MutableBlockPos mPos = new BlockPos.MutableBlockPos();
-					for(int i = Math.min(x, pos.getX()); i <= Math.max(x, pos.getX()); i++)
-					{
-						for(int j = Math.min(y, pos.getY()); j <= Math.max(y, pos.getY()); j++)
-						{
-							for(int k = Math.min(z, pos.getZ()); k <= Math.max(z, pos.getZ()); k++)
-							{
-								world.setBlockState(mPos.setPos(i, j, k), Block.getBlockById(stack.getTagCompound().getInteger("block")).getStateFromMeta(stack.getTagCompound().getInteger("meta")), 3);
+					int minX = Math.min(x, pos.getX());
+					int maxX = Math.max(x, pos.getX());
+					int minY = Math.min(y, pos.getY());
+					int maxY = Math.max(y, pos.getY());
+					int minZ = Math.min(z, pos.getZ());
+					int maxZ = Math.max(z, pos.getZ());
+
+					for (int i = minX; maxX >= i; i++) {
+						for (int j = minY; maxY >= j; j++) {
+							for (int k = minZ; maxZ >= k; k++) {
+								world.setBlockState(mPos.setPos(i, j, k), fillState, 3);
 							}
 						}
 					}
 				}
-				if(world.isRemote)
+				if (world.isRemote) {
 					player.sendMessage(new TextComponentTranslation("chat.constructionwand.filled"));
+				}
 			}
 		}
-    	
-        return EnumActionResult.SUCCESS;
+
+		return EnumActionResult.SUCCESS;
 	}
-	
+
 	@Override
 	public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
 		ItemStack stack = player.getHeldItem(hand);
-		if(stack.getTagCompound() == null)
-		{
-			stack.setTagCompound(new NBTTagCompound());
-		}
-		if(player.isSneaking())
-		{
-			stack.getTagCompound().setInteger("block", 0);
-			stack.getTagCompound().setInteger("meta", 0);
-			if(world.isRemote)
-				player.sendMessage(new TextComponentTranslation("chat.constructionwand.setblock").appendSibling(new TextComponentTranslation(Block.getBlockById(stack.getTagCompound().getInteger("block")).getTranslationKey())));
+		if (player.isSneaking()) {
+			NBTTagCompound tag = stack.getTagCompound();
+			if (tag == null) {
+				tag = new NBTTagCompound();
+				stack.setTagCompound(tag);
+			}
+			tag.setInteger("block", 0);
+			tag.setInteger("meta", 0);
+			if (world.isRemote) {
+				player.sendMessage(new TextComponentTranslation("chat.constructionwand.setblock")
+						.appendSibling(new TextComponentTranslation(Block.getBlockById(0).getTranslationKey())));
+			}
 			return ActionResult.newResult(EnumActionResult.SUCCESS, stack);
 		}
-				
+
 		return ActionResult.newResult(EnumActionResult.PASS, stack);
 	}
 }

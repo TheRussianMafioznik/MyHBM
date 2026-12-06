@@ -2,10 +2,10 @@ package com.hbm.blocks.machine;
 
 import java.util.List;
 
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.lib.InventoryHelper;
 import com.hbm.main.MainRegistry;
-import com.hbm.blocks.ITooltipProvider;
 import com.hbm.tileentity.machine.TileEntityWasteDrumt2;
 
 import net.minecraft.block.Block;
@@ -13,8 +13,8 @@ import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.item.ItemStack;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
@@ -28,7 +28,7 @@ public class WasteDrumt2 extends BlockContainer implements ITooltipProvider {
 		super(materialIn);
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
-		
+
 		ModBlocks.ALL_BLOCKS.add(this);
 	}
 
@@ -36,17 +36,14 @@ public class WasteDrumt2 extends BlockContainer implements ITooltipProvider {
 	public TileEntity createNewTileEntity(World worldIn, int meta) {
 		return new TileEntityWasteDrumt2();
 	}
-	
+
 	@Override
 	public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-		if(world.isRemote)
-		{
+		if (world.isRemote) {
 			return true;
-		} else if(!player.isSneaking())
-		{
-			TileEntityWasteDrumt2 entity = (TileEntityWasteDrumt2) world.getTileEntity(pos);
-			if(entity != null)
-			{
+		} else if (!player.isSneaking()) {
+			TileEntity te = world.getTileEntity(pos);
+			if (te instanceof TileEntityWasteDrumt2) {
 				player.openGui(MainRegistry.instance, ModBlocks.guiID_waste_drum_t2, world, pos.getX(), pos.getY(), pos.getZ());
 			}
 			return true;
@@ -54,19 +51,23 @@ public class WasteDrumt2 extends BlockContainer implements ITooltipProvider {
 			return false;
 		}
 	}
-	
+
 	@Override
-	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos){
-		if(!world.isRemote)
-			((TileEntityWasteDrumt2) world.getTileEntity(pos)).updateWater();
+	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
+		if (!world.isRemote) {
+			TileEntity te = world.getTileEntity(pos);
+			if (te instanceof TileEntityWasteDrumt2) {
+				((TileEntityWasteDrumt2) te).updateWater();
+			}
+		}
 	}
-	
+
 	@Override
 	public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
 		InventoryHelper.dropInventoryItems(worldIn, pos, worldIn.getTileEntity(pos));
 		super.breakBlock(worldIn, pos, state);
 	}
-	
+
 	@Override
 	public EnumBlockRenderType getRenderType(IBlockState state) {
 		return EnumBlockRenderType.MODEL;

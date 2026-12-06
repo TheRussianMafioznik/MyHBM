@@ -1,89 +1,81 @@
 package com.hbm.packet;
 
-import java.io.IOException;
-
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemForgeFluidIdentifier;
-import com.hbm.lib.Library;
+
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.Style;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 public class ItemFluidIDPacket implements IMessage {
 
-	ItemStack stack;
-	PacketBuffer buffer;
+	private ItemStack stack = ItemStack.EMPTY;
 
 	public ItemFluidIDPacket() {
-
 	}
 
 	public ItemFluidIDPacket(ItemStack stack) {
-		buffer = new PacketBuffer(Unpooled.buffer());
-		buffer.writeCompoundTag(stack.writeToNBT(new NBTTagCompound()));
+		this.stack = stack != null ? stack : ItemStack.EMPTY;
 	}
 
 	@Override
 	public void fromBytes(ByteBuf buf) {
-		if (buffer == null) {
-			buffer = new PacketBuffer(Unpooled.buffer());
-		}
-		buffer.writeBytes(buf);
-		try {
-			stack = new ItemStack(buffer.readCompoundTag());
-		} catch(IOException e) {
-			e.printStackTrace();
-		}
+		this.stack = ByteBufUtils.readItemStack(buf);
 	}
 
 	@Override
 	public void toBytes(ByteBuf buf) {
-		if (buffer == null) {
-			buffer = new PacketBuffer(Unpooled.buffer());
-		}
-		buf.writeBytes(buffer);
+		ByteBufUtils.writeItemStack(buf, this.stack);
 	}
 
 	public static class Handler implements IMessageHandler<ItemFluidIDPacket, IMessage> {
 
 		@Override
 		public IMessage onMessage(ItemFluidIDPacket m, MessageContext ctx) {
-			
-			EntityPlayer p = ctx.getServerHandler().player;
-			if(m.stack == null)
+			EntityPlayerMP p = ctx.getServerHandler().player;
+			if (m.stack == null || m.stack.isEmpty() || !(m.stack.getItem() instanceof ItemForgeFluidIdentifier)) {
 				return null;
-			p.getServer().addScheduledTask(() -> {
-				
-				if(p.getHeldItemMainhand().getItem() != ModItems.forge_fluid_identifier && p.getHeldItemOffhand().getItem() != ModItems.forge_fluid_identifier)
+			}
+
+			p.getServerWorld().addScheduledTask(() -> {
+				ItemStack main = p.getHeldItemMainhand();
+				ItemStack off = p.getHeldItemOffhand();
+				boolean hasMain = main.getItem() == ModItems.forge_fluid_identifier;
+				boolean hasOff = off.getItem() == ModItems.forge_fluid_identifier;
+
+				if (!hasMain && !hasOff) {
 					return;
-				
-				ItemStack stack = m.stack;
-				
-				if(stack.getItem() instanceof ItemForgeFluidIdentifier) {
-					if(p.getHeldItemMainhand().getItem() == ModItems.forge_fluid_identifier && p.getHeldItemOffhand().getItem() == ModItems.forge_fluid_identifier){
-						p.closeScreen();
-						p.sendMessage(new TextComponentString("Долбаёб, ты нахуя идентификаторы в обе руки взял!?").setStyle(new Style().setColor(TextFormatting.RED)));
+				}
+
+				if (hasMain && hasOff) {
+					p.closeScreen();
+					p.sendMessage(new TextComponentTranslation("chat.fluid_id.both_hands").setStyle(new Style().setColor(TextFormatting.RED)));
+					return;
+				}
+
+				EnumHand hand = hasMain ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
+				ItemStack target = hasMain ? main : off;
+				NBTTagCompound incomingTag = m.stack.getTagCompound();
+				if (incomingTag != null && incomingTag.hasKey("fluidType")) {
+					NBTTagCompound targetTag = target.getTagCompound();
+					if (targetTag == null) {
+						targetTag = new NBTTagCompound();
+						target.setTagCompound(targetTag);
 					}
-					if(p.getHeldItemMainhand().getItem() == ModItems.forge_fluid_identifier){
-						p.setHeldItem(EnumHand.MAIN_HAND, stack);
-					}
-					if(p.getHeldItemOffhand().getItem() == ModItems.forge_fluid_identifier){
-						p.setHeldItem(EnumHand.OFF_HAND, stack);
-					}
+					targetTag.setString("fluidType", incomingTag.getString("fluidType"));
+					p.setHeldItem(hand, target);
 				}
 			});
 
-			
 			return null;
 		}
 	}

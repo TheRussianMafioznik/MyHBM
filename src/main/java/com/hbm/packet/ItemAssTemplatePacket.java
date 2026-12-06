@@ -1,41 +1,35 @@
 package com.hbm.packet;
 
-import java.io.IOException;
-
 import com.hbm.items.machine.ItemAssemblyTemplate;
 import com.hbm.items.machine.ItemChemistryTemplate;
 import com.hbm.tileentity.machine.TileEntityMachineAssembler;
 import com.hbm.tileentity.machine.TileEntityMachineAssembly;
-import com.hbm.tileentity.machine.TileEntityMachineChemplant;
 import com.hbm.tileentity.machine.TileEntityMachineChemical;
 import com.hbm.tileentity.machine.TileEntityMachineChemfac;
+import com.hbm.tileentity.machine.TileEntityMachineChemplant;
+
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 public class ItemAssTemplatePacket implements IMessage {
 
-	int x;
-	int y;
-	int z;
-	ItemStack stack;
-	PacketBuffer buffer;
-	int slot;
+	private int x;
+	private int y;
+	private int z;
+	private ItemStack stack = ItemStack.EMPTY;
+	private int slot;
 
 	public ItemAssTemplatePacket() {
-
 	}
 
 	public ItemAssTemplatePacket(BlockPos pos, ItemStack stack, int slot) {
@@ -43,128 +37,75 @@ public class ItemAssTemplatePacket implements IMessage {
 		this.y = pos.getY();
 		this.z = pos.getZ();
 		this.slot = slot;
-		buffer = new PacketBuffer(Unpooled.buffer());
-		buffer.writeCompoundTag(stack.writeToNBT(new NBTTagCompound()));
+		this.stack = stack != null ? stack : ItemStack.EMPTY;
 	}
 
 	@Override
 	public void fromBytes(ByteBuf buf) {
-		x = buf.readInt();
-		y = buf.readInt();
-		z = buf.readInt();
-		slot = buf.readInt();
-		if (buffer == null) {
-			buffer = new PacketBuffer(Unpooled.buffer());
-		}
-		buffer.writeBytes(buf);
-		try {
-			stack = new ItemStack(buffer.readCompoundTag());
-		} catch(IOException e) {
-			e.printStackTrace();
-		}
+		this.x = buf.readInt();
+		this.y = buf.readInt();
+		this.z = buf.readInt();
+		this.slot = buf.readInt();
+		this.stack = ByteBufUtils.readItemStack(buf);
 	}
 
 	@Override
 	public void toBytes(ByteBuf buf) {
-		buf.writeInt(x);
-		buf.writeInt(y);
-		buf.writeInt(z);
-		buf.writeInt(slot);
-		if (buffer == null) {
-			buffer = new PacketBuffer(Unpooled.buffer());
-		}
-		buf.writeBytes(buffer);
+		buf.writeInt(this.x);
+		buf.writeInt(this.y);
+		buf.writeInt(this.z);
+		buf.writeInt(this.slot);
+		ByteBufUtils.writeItemStack(buf, this.stack);
 	}
 
 	public static class Handler implements IMessageHandler<ItemAssTemplatePacket, IMessage> {
 
-    @Override
-    public IMessage onMessage(ItemAssTemplatePacket m, MessageContext ctx) {
-        EntityPlayerMP p = ctx.getServerHandler().player;
-        if (m.stack == null || m.stack.isEmpty())
-            return null;
+		@Override
+		public IMessage onMessage(ItemAssTemplatePacket m, MessageContext ctx) {
+			EntityPlayerMP p = ctx.getServerHandler().player;
+			if (m.stack == null || m.stack.isEmpty()) {
+				return null;
+			}
 
-        // Fix: Use Server World Scheduler (p.getServerWorld()), NOT Minecraft.getMinecraft() (Client)
-        p.getServerWorld().addScheduledTask(() -> {
+			p.getServerWorld().addScheduledTask(() -> {
+				BlockPos pos = new BlockPos(m.x, m.y, m.z);
+				if (p.getDistanceSq(pos) > 64.0D || !p.world.isBlockLoaded(pos)) {
+					return;
+				}
 
-            ItemStack stack = m.stack;
-            BlockPos pos = new BlockPos(m.x, m.y, m.z);
-			int slot = m.slot;
+				TileEntity te = p.world.getTileEntity(pos);
+				ItemStack template = m.stack;
 
-            // Fix: Check if block is loaded to prevent crashes/issues
-            if (p.world.isBlockLoaded(pos)) {
-                // Fix: Use server world (p.world)
-                TileEntity te = p.world.getTileEntity(pos);
+				if (te instanceof TileEntityMachineAssembler && template.getItem() instanceof ItemAssemblyTemplate) {
+					applyTemplate(p.world, pos, te, ((TileEntityMachineAssembler) te).inventory, m.slot, template);
+				} else if (te instanceof TileEntityMachineAssembly && template.getItem() instanceof ItemAssemblyTemplate) {
+					applyTemplate(p.world, pos, te, ((TileEntityMachineAssembly) te).inventory, m.slot, template);
+				} else if (te instanceof TileEntityMachineChemplant && template.getItem() instanceof ItemChemistryTemplate) {
+					applyTemplate(p.world, pos, te, ((TileEntityMachineChemplant) te).inventory, m.slot, template);
+				} else if (te instanceof TileEntityMachineChemical && template.getItem() instanceof ItemChemistryTemplate) {
+					applyTemplate(p.world, pos, te, ((TileEntityMachineChemical) te).inventory, m.slot, template);
+				} else if (te instanceof TileEntityMachineChemfac && template.getItem() instanceof ItemChemistryTemplate) {
+					applyTemplate(p.world, pos, te, ((TileEntityMachineChemfac) te).inventory, m.slot, template);
+				}
+			});
 
-                if (te instanceof TileEntityMachineAssembler) {
-                    TileEntityMachineAssembler gen = (TileEntityMachineAssembler) te;
-                    if (stack.getItem() instanceof ItemAssemblyTemplate) {
+			return null;
+		}
 
-                        // Update TileEntity
-                        gen.inventory.setStackInSlot(slot, stack.copy());
-                        gen.markDirty(); // Fix: Mark dirty to ensure data saves/syncs
-
-                        // Fix: Force block update to sync TileEntity data to client
-                        IBlockState state = p.world.getBlockState(pos);
-                        p.world.notifyBlockUpdate(pos, state, state, 3);
-                    }
-                }
-                if (te instanceof TileEntityMachineAssembly) {
-                    TileEntityMachineAssembly gen = (TileEntityMachineAssembly) te;
-                    if (stack.getItem() instanceof ItemAssemblyTemplate) {
-
-                        // Update TileEntity
-                        gen.inventory.setStackInSlot(slot, stack.copy());
-                        gen.markDirty(); // Fix: Mark dirty to ensure data saves/syncs
-
-                        // Fix: Force block update to sync TileEntity data to client
-                        IBlockState state = p.world.getBlockState(pos);
-                        p.world.notifyBlockUpdate(pos, state, state, 3);
-                    }
-                }
-				if (te instanceof TileEntityMachineChemplant) {
-                    TileEntityMachineChemplant gen = (TileEntityMachineChemplant) te;
-                    if (stack.getItem() instanceof ItemChemistryTemplate) {
-
-                        // Update TileEntity
-                        gen.inventory.setStackInSlot(slot, stack.copy());
-                        gen.markDirty(); // Fix: Mark dirty to ensure data saves/syncs
-
-                        // Fix: Force block update to sync TileEntity data to client
-                        IBlockState state = p.world.getBlockState(pos);
-                        p.world.notifyBlockUpdate(pos, state, state, 3);
-                    }
-                }
-                if (te instanceof TileEntityMachineChemical) {
-                    TileEntityMachineChemical gen = (TileEntityMachineChemical) te;
-                    if (stack.getItem() instanceof ItemChemistryTemplate) {
-
-                        // Update TileEntity
-                        gen.inventory.setStackInSlot(slot, stack.copy());
-                        gen.markDirty(); // Fix: Mark dirty to ensure data saves/syncs
-
-                        // Fix: Force block update to sync TileEntity data to client
-                        IBlockState state = p.world.getBlockState(pos);
-                        p.world.notifyBlockUpdate(pos, state, state, 3);
-                    }
-                }
-				if (te instanceof TileEntityMachineChemfac) {
-                    TileEntityMachineChemfac gen = (TileEntityMachineChemfac) te;
-                    if (stack.getItem() instanceof ItemChemistryTemplate) {
-
-                        // Update TileEntity
-                        gen.inventory.setStackInSlot(slot, stack.copy());
-                        gen.markDirty(); // Fix: Mark dirty to ensure data saves/syncs
-
-                        // Fix: Force block update to sync TileEntity data to client
-                        IBlockState state = p.world.getBlockState(pos);
-                        p.world.notifyBlockUpdate(pos, state, state, 3);
-                    }
-                }
-            }
-        });
-
-        return null;
-    }
-}
+		private static void applyTemplate(World world, BlockPos pos, TileEntity te, IItemHandlerModifiable inv, int slot, ItemStack stack) {
+			if (0 > slot || slot >= inv.getSlots()) {
+				return;
+			}
+			ItemStack existing = inv.getStackInSlot(slot);
+			if (!existing.isEmpty() && !(existing.getItem() instanceof ItemAssemblyTemplate || existing.getItem() instanceof ItemChemistryTemplate)) {
+				return;
+			}
+			ItemStack copy = stack.copy();
+			copy.setCount(1);
+			inv.setStackInSlot(slot, copy);
+			te.markDirty();
+			IBlockState state = world.getBlockState(pos);
+			world.notifyBlockUpdate(pos, state, state, 3);
+		}
+	}
 }

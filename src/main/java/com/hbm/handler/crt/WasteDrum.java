@@ -14,34 +14,37 @@ import stanhebben.zenscript.annotations.ZenMethod;
 @ZenRegister
 @ZenClass("mods.ntm.WasteDrum")
 public class WasteDrum {
-	
-	private static class ActionAddRecipe implements IAction{
-		private ItemStack input;
-		private ItemStack output;
-		public ActionAddRecipe(IItemStack input, IItemStack output){
-			this.input = CraftTweakerMC.getItemStack(input);
-			this.output = CraftTweakerMC.getItemStack(output);
+
+	private static class ActionAddRecipe implements IAction {
+		private final ItemStack input;
+		private final ItemStack output;
+
+		public ActionAddRecipe(IItemStack input, IItemStack output) {
+			this.input = input != null ? CraftTweakerMC.getItemStack(input) : ItemStack.EMPTY;
+			this.output = output != null ? CraftTweakerMC.getItemStack(output) : ItemStack.EMPTY;
 		}
+
 		@Override
-		public void apply(){
-			if(this.input == null || this.input.isEmpty()){
+		public void apply() {
+			if (this.input == null || this.input.isEmpty()) {
 				CraftTweakerAPI.logError("ERROR Waste Drum recipe input item can not be an empty/air stack!");
 				return;
 			}
-			if(this.output == null || this.output.isEmpty()){
+			if (this.output == null || this.output.isEmpty()) {
 				CraftTweakerAPI.logError("ERROR Waste Drum recipe output item can not be an empty/air stack!");
 				return;
 			}
 			WasteDrumRecipes.addRecipe(this.input, this.output);
 		}
+
 		@Override
-		public String describe(){
-			return "Adding NTM waste drum recipe ("+this.input+" -> "+this.output+")";
+		public String describe() {
+			return "Adding NTM waste drum recipe (" + this.input + " -> " + this.output + ")";
 		}
 	}
 
 	@ZenMethod
-	public static void addRecipe(IItemStack input, IItemStack output){
+	public static void addRecipe(IItemStack input, IItemStack output) {
 		NTMCraftTweaker.postInitActions.add(new ActionAddRecipe(input, output));
 	}
 }

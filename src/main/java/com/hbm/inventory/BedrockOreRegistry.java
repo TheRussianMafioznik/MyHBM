@@ -151,8 +151,8 @@ public class BedrockOreRegistry {
 		return tierCount > 0 ? (tierSum / tierCount) : 0;
 	}
 
-	public static String getOreName(String oreName) {
-		if (oreName == null || oreName.length() <= 3) {
+		public static String getOreName(String oreName) {
+		if (oreName == null || 3 >= oreName.length()) {
 			return "Unknown";
 		}
 		String key = "bedrockore." + oreName;

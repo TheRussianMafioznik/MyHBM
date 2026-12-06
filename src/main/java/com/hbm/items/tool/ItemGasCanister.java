@@ -2,9 +2,8 @@ package com.hbm.items.tool;
 
 import java.util.List;
 
-import com.hbm.forgefluid.HbmFluidHandlerGasCanister;
-import com.hbm.forgefluid.HbmFluidHandlerItemStack;
 import com.hbm.forgefluid.HbmFluidContainer;
+import com.hbm.forgefluid.HbmFluidHandlerGasCanister;
 import com.hbm.interfaces.IHasCustomModel;
 import com.hbm.items.ModItems;
 import com.hbm.lib.RefStrings;
@@ -29,82 +28,84 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class ItemGasCanister extends Item implements IHasCustomModel {
 
 	public static final ModelResourceLocation fluidCanisterModel = new ModelResourceLocation(RefStrings.MODID + ":gas_empty", "inventory");
-	public int cap;
-	
-	
-	public ItemGasCanister(String s, int cap){
+	public final int cap;
+
+	public ItemGasCanister(String s, int cap) {
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
 		this.setCreativeTab(MainRegistry.controlTab);
 		this.setMaxStackSize(1);
 		this.setMaxDamage(cap);
 		this.cap = cap;
-		
+
 		ModItems.ALL_ITEMS.add(this);
 	}
-	
-	
+
 	@Override
-	public int getItemStackLimit(ItemStack stack){
+	public int getItemStackLimit(ItemStack stack) {
 		return isFullOrEmpty(stack) ? 64 : 1;
 	}
-	
-	public static boolean isFullOrEmpty(ItemStack stack){
-		if(stack.hasTagCompound() && stack.getItem() == ModItems.gas_canister){
-			FluidStack f = FluidStack.loadFluidStackFromNBT(stack.getTagCompound().getCompoundTag(HbmFluidHandlerGasCanister.FLUID_NBT_KEY));
-			if(f == null)
+
+	public static boolean isFullOrEmpty(ItemStack stack) {
+		if (stack.getItem() == ModItems.gas_canister) {
+			NBTTagCompound tag = stack.getTagCompound();
+			if (tag == null) {
 				return true;
-			return f.amount == 4000 || f.amount == 0;
-			
-		} else if(stack.getItem() == ModItems.gas_canister){
-			return true;
+			}
+			FluidStack f = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag(HbmFluidHandlerGasCanister.FLUID_NBT_KEY));
+			int capacity = ((ItemGasCanister) stack.getItem()).cap;
+			return f == null || f.amount == capacity || f.amount == 0;
 		}
 		return false;
 	}
-	
+
 	public static boolean isEmptyCanister(ItemStack out) {
-		if(out.getItem() == ModItems.gas_canister && FluidUtil.getFluidContained(out) == null)
-			return true;
+		if (out.getItem() == ModItems.gas_canister) {
+			FluidStack f = FluidUtil.getFluidContained(out);
+			return f == null || 0 >= f.amount;
+		}
 		return false;
 	}
-	
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public String getItemStackDisplayName(ItemStack stack) {
 		FluidStack f = FluidUtil.getFluidContained(stack);
-		if(f == null || f.getFluid() == null) {
+		if (f == null || f.getFluid() == null) {
 			return I18n.format("item.gas_empty.name");
-		} else {
-			HbmFluidContainer.Entry entry = HbmFluidContainer.GAS_CANISTER.getEntry(f.getFluid());
-			if(entry == null)
-				return I18n.format("item.gas_null.name");
-			return I18n.format(entry.translateKey);
 		}
+		HbmFluidContainer.Entry entry = HbmFluidContainer.GAS_CANISTER.getEntry(f.getFluid());
+		if (entry == null) {
+			return I18n.format("item.gas_null.name");
+		}
+		return I18n.format(entry.translateKey);
 	}
-	
+
 	@Override
 	public void addInformation(ItemStack stack, World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
 		FluidStack f = FluidUtil.getFluidContained(stack);
 		tooltip.add((f == null ? "0" : f.amount) + "/" + cap + " mb");
 	}
-	
+
 	@Override
 	public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
-		if(tab == this.getCreativeTab() || tab == CreativeTabs.SEARCH){
-			for(Fluid f : HbmFluidContainer.GAS_CANISTER.getFluids()){
+		if (tab == this.getCreativeTab() || tab == CreativeTabs.SEARCH) {
+			for (Fluid f : HbmFluidContainer.GAS_CANISTER.getFluids()) {
 				ItemStack stack = new ItemStack(this, 1, 0);
 				stack.setTagCompound(new NBTTagCompound());
-				if(f != null)
+				if (f != null) {
 					stack.getTagCompound().setTag(HbmFluidHandlerGasCanister.FLUID_NBT_KEY, new FluidStack(f, cap).writeToNBT(new NBTTagCompound()));
+				}
 				items.add(stack);
 			}
 		}
 	}
-	
+
 	@Override
 	public ICapabilityProvider initCapabilities(ItemStack stack, NBTTagCompound nbt) {
-		if(!stack.hasTagCompound())
+		if (!stack.hasTagCompound()) {
 			stack.setTagCompound(new NBTTagCompound());
+		}
 		return new HbmFluidHandlerGasCanister(stack, cap);
 	}
 
@@ -112,20 +113,22 @@ public class ItemGasCanister extends Item implements IHasCustomModel {
 	public ModelResourceLocation getResourceLocation() {
 		return fluidCanisterModel;
 	}
-	
-	public static boolean isFullCanister(ItemStack stack, Fluid fluid){
-		if(stack != null){
-			if(stack.getItem() instanceof ItemGasCanister && FluidUtil.getFluidContained(stack) != null && FluidUtil.getFluidContained(stack).getFluid() == fluid && FluidUtil.getFluidContained(stack).amount == ((ItemGasCanister)stack.getItem()).cap)
-				return true;
+
+	public static boolean isFullCanister(ItemStack stack, Fluid fluid) {
+		if (stack != null && stack.getItem() instanceof ItemGasCanister) {
+			FluidStack fs = FluidUtil.getFluidContained(stack);
+			return fs != null && fs.getFluid() == fluid && fs.amount == ((ItemGasCanister) stack.getItem()).cap;
 		}
 		return false;
 	}
-	
-	public static ItemStack getFullCanister(Fluid f){
+
+	public static ItemStack getFullCanister(Fluid f) {
 		ItemStack stack = new ItemStack(ModItems.gas_canister, 1, 0);
 		stack.setTagCompound(new NBTTagCompound());
-		if(f != null && HbmFluidContainer.GAS_CANISTER.contains(f))
-			stack.getTagCompound().setTag(HbmFluidHandlerGasCanister.FLUID_NBT_KEY, new FluidStack(f, 4000).writeToNBT(new NBTTagCompound()));
+		if (f != null && HbmFluidContainer.GAS_CANISTER.contains(f)) {
+			int capacity = ((ItemGasCanister) ModItems.gas_canister).cap;
+			stack.getTagCompound().setTag(HbmFluidHandlerGasCanister.FLUID_NBT_KEY, new FluidStack(f, capacity).writeToNBT(new NBTTagCompound()));
+		}
 		return stack;
 	}
 }

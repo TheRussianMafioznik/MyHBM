@@ -13,6 +13,7 @@ import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 
+@SuppressWarnings("deprecation")
 public class ItemMercuryDrop extends ItemHazard {
 
 	public static final int AMOUNT = 125;
@@ -36,7 +37,8 @@ public class ItemMercuryDrop extends ItemHazard {
 
 		@Override
 		public IFluidTankProperties[] getTankProperties() {
-			return new IFluidTankProperties[] { new FluidTankProperties(container.isEmpty() ? null : new FluidStack(ModForgeFluids.mercury, AMOUNT), AMOUNT, false, true) };
+			FluidStack stack = (container.isEmpty() || ModForgeFluids.mercury == null) ? null : new FluidStack(ModForgeFluids.mercury, AMOUNT);
+			return new IFluidTankProperties[] { new FluidTankProperties(stack, AMOUNT, false, true) };
 		}
 
 		@Override
@@ -46,7 +48,7 @@ public class ItemMercuryDrop extends ItemHazard {
 
 		@Override
 		public FluidStack drain(FluidStack resource, boolean doDrain) {
-			if(resource == null || resource.getFluid() != ModForgeFluids.mercury) {
+			if (resource == null || ModForgeFluids.mercury == null || resource.getFluid() != ModForgeFluids.mercury) {
 				return null;
 			}
 			return drain(resource.amount, doDrain);
@@ -54,10 +56,10 @@ public class ItemMercuryDrop extends ItemHazard {
 
 		@Override
 		public FluidStack drain(int maxDrain, boolean doDrain) {
-			if(container.isEmpty() || maxDrain < AMOUNT) {
+			if (container.isEmpty() || ModForgeFluids.mercury == null || maxDrain < AMOUNT) {
 				return null;
 			}
-			if(doDrain) {
+			if (doDrain) {
 				container.shrink(1);
 			}
 			return new FluidStack(ModForgeFluids.mercury, AMOUNT);
@@ -76,7 +78,7 @@ public class ItemMercuryDrop extends ItemHazard {
 		@Override
 		@SuppressWarnings("unchecked")
 		public <T> T getCapability(Capability<T> capability, EnumFacing facing) {
-			return capability == CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY ? (T)this : null;
+			return capability == CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY ? (T) this : null;
 		}
 	}
 }

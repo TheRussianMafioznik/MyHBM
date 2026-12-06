@@ -2,11 +2,14 @@ package com.hbm.items.special;
 
 import java.util.List;
 
+import com.hbm.util.I18nUtil;
+
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
+@SuppressWarnings("deprecation")
 public class WatzFuel extends ItemHazard {
 
 	public int lifeTime;
@@ -32,7 +35,7 @@ public class WatzFuel extends ItemHazard {
 		this.irad = radiation;
 		this.iblind = blinding;
 		this.lifeTime = lifeTime * 100;
-		this.power = power/10;
+		this.power = power / 10;
 		this.powerMultiplier = powerMultiplier;
 		this.heat = heat;
 		this.heatMultiplier = heatMultiplier;
@@ -40,40 +43,51 @@ public class WatzFuel extends ItemHazard {
 		this.setMaxDamage(100);
 		this.canRepair = false;
 	}
-	
+
 	@Override
 	public void addInformation(ItemStack stack, World world, List<String> list, ITooltipFlag flagIn) {
-		if(this.irad > 0F){
-			list.add("§a[Radioactive]§r");
+		if (this.irad > 0F) {
+			list.add("§a[" + I18nUtil.resolveKey("trait.radioactive") + "]§r");
 			list.add("§e" + this.irad + " RAD/s§r");
 		}
-		if(this.iblind){
-			list.add("§3[Blinding]§r");
+		if (this.iblind) {
+			list.add("§3[" + I18nUtil.resolveKey("trait.blinding") + "]§r");
 		}
-		list.add("Max age:          " + this.lifeTime/100 + " ticks");
-		list.add("Power per tick:  " + (power) + "HE");
-		list.add("Power multiplier: " + (powerMultiplier >= 1 ? "+" : "") + (Math.round(powerMultiplier * 1000) * .10 - 100) + "%");
-		list.add("Heat provided:   " + heat + " heat");
-		list.add("Heat multiplier:   " + (heatMultiplier >= 1 ? "+" : "") + (Math.round(heatMultiplier * 1000) * .10 - 100) + "%");
-		list.add("Decay multiplier: " + (decayMultiplier >= 1 ? "+" : "") + (Math.round(decayMultiplier * 1000) * .10 - 100) + "%");
-	}
-	
-	public static void setLifeTime(ItemStack stack, int time) {
-		if(!stack.hasTagCompound())
-			stack.setTagCompound(new NBTTagCompound());
-		
-		stack.getTagCompound().setInteger("life", time);
-	}
-	
-	public static void updateDamage(ItemStack stack) {
-		stack.setItemDamage((int)((double)getLifeTime(stack) / (double)((WatzFuel)stack.getItem()).lifeTime * 100D));
-	}
-	
-	public static int getLifeTime(ItemStack stack) {
-		if(!stack.hasTagCompound())
-			return 0;
-		
-		return stack.getTagCompound().getInteger("life");
+		list.add(I18nUtil.resolveKey("desc.item.watz.max_age", this.lifeTime / 100));
+		list.add(I18nUtil.resolveKey("desc.item.watz.power", this.power));
+		list.add(I18nUtil.resolveKey("desc.item.watz.power_mult", formatPercent(powerMultiplier)));
+		list.add(I18nUtil.resolveKey("desc.item.watz.heat", this.heat));
+		list.add(I18nUtil.resolveKey("desc.item.watz.heat_mult", formatPercent(heatMultiplier)));
+		list.add(I18nUtil.resolveKey("desc.item.watz.decay_mult", formatPercent(decayMultiplier)));
 	}
 
+	private static String formatPercent(float multiplier) {
+		double val = Math.round(multiplier * 1000) * 0.10 - 100;
+		return (multiplier >= 1 ? "+" : "") + val + "%";
+	}
+
+	public static void setLifeTime(ItemStack stack, int time) {
+		if (!stack.hasTagCompound()) {
+			stack.setTagCompound(new NBTTagCompound());
+		}
+
+		stack.getTagCompound().setInteger("life", time);
+	}
+
+	public static void updateDamage(ItemStack stack) {
+		if (stack.getItem() instanceof WatzFuel) {
+			int maxLife = ((WatzFuel) stack.getItem()).lifeTime;
+			if (maxLife > 0) {
+				stack.setItemDamage((int) ((double) getLifeTime(stack) / (double) maxLife * 100D));
+			}
+		}
+	}
+
+	public static int getLifeTime(ItemStack stack) {
+		if (!stack.hasTagCompound()) {
+			return 0;
+		}
+
+		return stack.getTagCompound().getInteger("life");
+	}
 }

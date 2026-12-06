@@ -6,9 +6,10 @@ import java.util.List;
 
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
-import com.hbm.items.ModItems;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.items.ModItems;
 import com.hbm.tileentity.IConfigurableMachine;
+import com.hbm.util.I18nUtil;
 import com.hbm.util.ItemStackUtil;
 
 import net.minecraft.item.Item;
@@ -19,7 +20,6 @@ import net.minecraft.util.text.TextFormatting;
 /**
  * A simple module for determining the burn time of a stack with added options to define bonuses
  * @author hbm
- *
  */
 public class ModuleBurnTime {
 
@@ -32,11 +32,11 @@ public class ModuleBurnTime {
 	private static final int modRocket = 6;
 	private static final int modBalefire = 7;
 
-	private double[] modTime = new double[8];
-	private double[] modHeat = new double[8];
-	
+	private final double[] modTime = new double[8];
+	private final double[] modHeat = new double[8];
+
 	public ModuleBurnTime() {
-		for(int i = 0; i < modTime.length; i++) {
+		for (int i = 0; modTime.length > i; i++) {
 			modTime[i] = 1.0D;
 			modHeat[i] = 1.0D;
 		}
@@ -80,116 +80,103 @@ public class ModuleBurnTime {
 		writer.name("D:heatRocket").value(modHeat[modRocket]);
 		writer.name("D:heatBalefie").value(modHeat[modBalefire]);
 	}
-	
+
 	public int getBurnTime(ItemStack stack) {
 		int fuel = TileEntityFurnace.getItemBurnTime(stack);
-		
-		if(fuel == 0)
+		if (fuel == 0) {
 			return 0;
-		
+		}
 		return (int) (fuel * getMod(stack, modTime));
 	}
-	
+
 	public int getBurnHeat(int base, ItemStack stack) {
 		return (int) (base * getMod(stack, modHeat));
 	}
-	
+
 	public double getMod(ItemStack stack, double[] mod) {
-		
-		if(stack == null)
+		if (stack == null || stack.isEmpty()) {
 			return 0;
-
-		if(stack.getItem() == ModItems.solid_fuel)						return mod[modSolid];
-		if(stack.getItem() == ModItems.solid_fuel_presto) 				return mod[modSolid];
-		if(stack.getItem() == ModItems.solid_fuel_presto_triplet)		return mod[modSolid];
-		
-		if(stack.getItem() == Item.getItemFromBlock(ModBlocks.block_solid_fuel))						return mod[modSolid];
-		if(stack.getItem() == Item.getItemFromBlock(ModBlocks.block_solid_fuel_presto)) 				return mod[modSolid];
-		if(stack.getItem() == Item.getItemFromBlock(ModBlocks.block_solid_fuel_presto_triplet))		return mod[modSolid];
-
-		
-		if(stack.getItem() == ModItems.rocket_fuel)						return mod[modRocket];
-		if(stack.getItem() == ModItems.pellet_coal)						return mod[modCoal];
-		
-		List<String> names = ItemStackUtil.getOreDictNames(stack);
-		
-		for(String name : names) {
-			if(name.contains("Coke"))		return mod[modCoke];
-			if(name.contains("Coal"))		return mod[modCoal];
-			if(name.contains("Charcoal"))		return mod[modLignite];
-			if(name.contains("Lignite"))	return mod[modLignite];
-			if(name.startsWith("log"))		return mod[modLog];
-			if(name.contains("Wood"))		return mod[modWood];
 		}
-		
+
+		Item item = stack.getItem();
+		if (item == ModItems.solid_fuel || item == ModItems.solid_fuel_presto || item == ModItems.solid_fuel_presto_triplet) {
+			return mod[modSolid];
+		}
+		if (item == Item.getItemFromBlock(ModBlocks.block_solid_fuel)
+				|| item == Item.getItemFromBlock(ModBlocks.block_solid_fuel_presto)
+				|| item == Item.getItemFromBlock(ModBlocks.block_solid_fuel_presto_triplet)) {
+			return mod[modSolid];
+		}
+
+		if (item == ModItems.rocket_fuel) return mod[modRocket];
+		if (item == ModItems.pellet_coal) return mod[modCoal];
+
+		List<String> names = ItemStackUtil.getOreDictNames(stack);
+		for (String name : names) {
+			if (name.contains("Coke")) return mod[modCoke];
+			if (name.contains("Coal")) return mod[modCoal];
+			if (name.contains("Charcoal")) return mod[modLignite];
+			if (name.contains("Lignite")) return mod[modLignite];
+			if (name.startsWith("log")) return mod[modLog];
+			if (name.contains("Wood")) return mod[modWood];
+		}
+
 		return 1;
 	}
-	
+
 	public List<String> getDesc() {
-		List<String> desc = new ArrayList();
+		List<String> desc = new ArrayList<>();
 		desc.addAll(getTimeDesc());
 		desc.addAll(getHeatDesc());
 		return desc;
 	}
-	
+
 	public List<String> getTimeDesc() {
-		List<String> list = new ArrayList();
-
-		list.add(TextFormatting.GOLD + "Burn time bonuses:");
-		
-		addIf(list, "Logs", modTime[modLog]);
-		addIf(list, "Wood", modTime[modWood]);
-		addIf(list, "Coal", modTime[modCoal]);
-		addIf(list, "Lignite", modTime[modLignite]);
-		addIf(list, "Coke", modTime[modCoke]);
-		addIf(list, "Solid Fuel", modTime[modSolid]);
-		addIf(list, "Rocket Fuel", modTime[modRocket]);
-		addIf(list, "Balefire", modTime[modBalefire]);
-		
-		if(list.size() == 1)
+		List<String> list = new ArrayList<>();
+		list.add(TextFormatting.GOLD + I18nUtil.resolveKey("desc.module.burntime.time"));
+		appendFuelBonuses(list, modTime);
+		if (list.size() == 1) {
 			list.clear();
-		
+		}
 		return list;
 	}
-	
+
 	public List<String> getHeatDesc() {
-		List<String> list = new ArrayList();
-
-		list.add(TextFormatting.RED + "Burn heat bonuses:");
-		
-		addIf(list, "Logs", modHeat[modLog]);
-		addIf(list, "Wood", modHeat[modWood]);
-		addIf(list, "Coal", modHeat[modCoal]);
-		addIf(list, "Lignite", modHeat[modLignite]);
-		addIf(list, "Coke", modHeat[modCoke]);
-		addIf(list, "Solid Fuel", modHeat[modSolid]);
-		addIf(list, "Rocket Fuel", modHeat[modRocket]);
-		addIf(list, "Balefire", modHeat[modBalefire]);
-		
-		if(list.size() == 1)
+		List<String> list = new ArrayList<>();
+		list.add(TextFormatting.RED + I18nUtil.resolveKey("desc.module.burntime.heat"));
+		appendFuelBonuses(list, modHeat);
+		if (list.size() == 1) {
 			list.clear();
-		
+		}
 		return list;
 	}
-	
-	private void addIf(List<String> list, String name, double mod) {
-		
-		if(mod != 1.0D)
-			list.add(TextFormatting.YELLOW + "- " + name + ": " + getPercent(mod));
+
+	private void appendFuelBonuses(List<String> list, double[] mods) {
+		addIf(list, "desc.module.burntime.fuel.log", mods[modLog]);
+		addIf(list, "desc.module.burntime.fuel.wood", mods[modWood]);
+		addIf(list, "desc.module.burntime.fuel.coal", mods[modCoal]);
+		addIf(list, "desc.module.burntime.fuel.lignite", mods[modLignite]);
+		addIf(list, "desc.module.burntime.fuel.coke", mods[modCoke]);
+		addIf(list, "desc.module.burntime.fuel.solid", mods[modSolid]);
+		addIf(list, "desc.module.burntime.fuel.rocket", mods[modRocket]);
+		addIf(list, "desc.module.burntime.fuel.balefire", mods[modBalefire]);
 	}
-	
+
+	private void addIf(List<String> list, String key, double mod) {
+		if (mod != 1.0D) {
+			list.add(TextFormatting.YELLOW + "- " + I18nUtil.resolveKey(key) + ": " + getPercent(mod));
+		}
+	}
+
 	private String getPercent(double mod) {
 		mod -= 1D;
 		String num = ((int) (mod * 100)) + "%";
-		
-		if(mod < 0)
-			num = TextFormatting.RED + num;
-		else
-			num = TextFormatting.GREEN + "+" + num;
-		
-		return num;
+		if (0 > mod) {
+			return TextFormatting.RED + num;
+		}
+		return TextFormatting.GREEN + "+" + num;
 	}
-	
+
 	public ModuleBurnTime setLogTimeMod(double mod) { this.modTime[modLog] = mod; return this; }
 	public ModuleBurnTime setWoodTimeMod(double mod) { this.modTime[modWood] = mod; return this; }
 	public ModuleBurnTime setCoalTimeMod(double mod) { this.modTime[modCoal] = mod; return this; }
@@ -198,7 +185,7 @@ public class ModuleBurnTime {
 	public ModuleBurnTime setSolidTimeMod(double mod) { this.modTime[modSolid] = mod; return this; }
 	public ModuleBurnTime setRocketTimeMod(double mod) { this.modTime[modRocket] = mod; return this; }
 	public ModuleBurnTime setBalefireTimeMod(double mod) { this.modTime[modBalefire] = mod; return this; }
-	
+
 	public ModuleBurnTime setLogHeatMod(double mod) { this.modHeat[modLog] = mod; return this; }
 	public ModuleBurnTime setWoodHeatMod(double mod) { this.modHeat[modWood] = mod; return this; }
 	public ModuleBurnTime setCoalHeatMod(double mod) { this.modHeat[modCoal] = mod; return this; }

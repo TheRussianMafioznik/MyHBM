@@ -32,7 +32,7 @@ public class WasteDrum extends BlockContainer implements ITooltipProvider {
 		super(materialIn);
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
-		
+
 		ModBlocks.ALL_BLOCKS.add(this);
 	}
 
@@ -40,17 +40,14 @@ public class WasteDrum extends BlockContainer implements ITooltipProvider {
 	public TileEntity createNewTileEntity(World worldIn, int meta) {
 		return new TileEntityWasteDrum();
 	}
-	
+
 	@Override
 	public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-		if(world.isRemote)
-		{
+		if (world.isRemote) {
 			return true;
-		} else if(!player.isSneaking())
-		{
-			TileEntityWasteDrum entity = (TileEntityWasteDrum) world.getTileEntity(pos);
-			if(entity != null)
-			{
+		} else if (!player.isSneaking()) {
+			TileEntity te = world.getTileEntity(pos);
+			if (te instanceof TileEntityWasteDrum) {
 				player.openGui(MainRegistry.instance, ModBlocks.guiID_waste_drum, world, pos.getX(), pos.getY(), pos.getZ());
 			}
 			return true;
@@ -65,39 +62,47 @@ public class WasteDrum extends BlockContainer implements ITooltipProvider {
 		super.randomDisplayTick(state, world, pos, rand);
 
 		for (EnumFacing dir : EnumFacing.VALUES) {
-			if (dir == EnumFacing.DOWN)
+			if (dir == EnumFacing.DOWN) {
 				continue;
+			}
 
 			BlockPos offsetPos = pos.offset(dir);
 			if (world.getBlockState(offsetPos).getMaterial() == Material.WATER) {
-				double ix = pos.getX() + 0.5F + dir.getXOffset() + rand.nextDouble() - 0.5D;
-				double iy = pos.getY() + 0.5F + dir.getYOffset() + rand.nextDouble() - 0.5D;
-				double iz = pos.getZ() + 0.5F + dir.getZOffset() + rand.nextDouble() - 0.5D;
+				double ix = pos.getX() + 0.5D + dir.getXOffset() + rand.nextDouble() - 0.5D;
+				double iy = pos.getY() + 0.5D + dir.getYOffset() + rand.nextDouble() - 0.5D;
+				double iz = pos.getZ() + 0.5D + dir.getZOffset() + rand.nextDouble() - 0.5D;
 
-				if (dir.getXOffset() != 0)
-					ix = pos.getX() + 0.5F + dir.getXOffset() * 0.5 + rand.nextDouble() * 0.125 * dir.getXOffset();
-				if (dir.getYOffset() != 0)
-					iy = pos.getY() + 0.5F + dir.getYOffset() * 0.5 + rand.nextDouble() * 0.125 * dir.getYOffset();
-				if (dir.getZOffset() != 0)
-					iz = pos.getZ() + 0.5F + dir.getZOffset() * 0.5 + rand.nextDouble() * 0.125 * dir.getZOffset();
+				if (dir.getXOffset() != 0) {
+					ix = pos.getX() + 0.5D + dir.getXOffset() * 0.5D + rand.nextDouble() * 0.125D * dir.getXOffset();
+				}
+				if (dir.getYOffset() != 0) {
+					iy = pos.getY() + 0.5D + dir.getYOffset() * 0.5D + rand.nextDouble() * 0.125D * dir.getYOffset();
+				}
+				if (dir.getZOffset() != 0) {
+					iz = pos.getZ() + 0.5D + dir.getZOffset() * 0.5D + rand.nextDouble() * 0.125D * dir.getZOffset();
+				}
 
-				world.spawnParticle(EnumParticleTypes.WATER_BUBBLE, ix, iy, iz, 0.0, 0.2, 0.0);
+				world.spawnParticle(EnumParticleTypes.WATER_BUBBLE, ix, iy, iz, 0.0D, 0.2D, 0.0D);
 			}
 		}
 	}
-	
+
 	@Override
-	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos){
-		if(!world.isRemote)
-			((TileEntityWasteDrum) world.getTileEntity(pos)).updateWater();
+	public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
+		if (!world.isRemote) {
+			TileEntity te = world.getTileEntity(pos);
+			if (te instanceof TileEntityWasteDrum) {
+				((TileEntityWasteDrum) te).updateWater();
+			}
+		}
 	}
-	
+
 	@Override
 	public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
 		InventoryHelper.dropInventoryItems(worldIn, pos, worldIn.getTileEntity(pos));
 		super.breakBlock(worldIn, pos, state);
 	}
-	
+
 	@Override
 	public EnumBlockRenderType getRenderType(IBlockState state) {
 		return EnumBlockRenderType.MODEL;

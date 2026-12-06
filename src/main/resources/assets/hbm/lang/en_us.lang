@@ -5296,3 +5296,34 @@ item.rtg_pellet.fact.12=Uranium-based nuclear weapons require uranium enriched t
 item.rtg_pellet.fact.13=Depleted uranium is uranium that has had most of its U-235 removed. It is effectively pure U-238.
 item.rtg_pellet.fact.14=In the 1920s, uranium was considered a useless byproduct of the production of radium.
 item.rtg_pellet.fact.15=The Manhattan Project referred to refined natural uranium as tuballoy, enriched uranium as oralloy, and depleted uranium as depletalloy.
+
+desc.item.dust.polaroid11=Another one bites the dust!
+desc.item.dust.default=I hate dust!
+desc.item.powder_fire.1=Used in multi purpose bombs:
+desc.item.powder_fire.2=Incendiary bombs are fun!
+desc.item.forged=Forged %s time(s)
+
+desc.item.watz.max_age=Max age: %s ticks
+desc.item.watz.power=Power per tick: %s HE
+desc.item.watz.power_mult=Power multiplier: %s
+desc.item.watz.heat=Heat provided: %s heat
+desc.item.watz.heat_mult=Heat multiplier: %s
+desc.item.watz.decay_mult=Decay multiplier: %s
+
+desc.item.coltan_compass.dist=%sm
+
+desc.gui.waste_drum_t2.info=The drum will cool down hot nuclear$waste when submerged in water. More$water speeds up the process.
+
+desc.gui.waste_drum.info=The drum will cool down hot nuclear$waste when submerged in water. More$water speeds up the process.
+
+chat.fluid_id.both_hands=Cannot configure fluid identifier while holding identifiers in both hands!
+desc.module.burntime.time=Burn time bonuses:
+desc.module.burntime.heat=Burn heat bonuses:
+desc.module.burntime.fuel.log=Logs
+desc.module.burntime.fuel.wood=Wood
+desc.module.burntime.fuel.coal=Coal
+desc.module.burntime.fuel.lignite=Lignite
+desc.module.burntime.fuel.coke=Coke
+desc.module.burntime.fuel.solid=Solid Fuel
+desc.module.burntime.fuel.rocket=Rocket Fuel
+desc.module.burntime.fuel.balefire=Balefire

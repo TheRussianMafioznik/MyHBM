@@ -682,8 +682,12 @@ container.turretRichard=Richard
 container.turretTauon=Tauon
 container.uf6_tank=UF6 Tank
 container.uuCreator=UU Condenser
-container.wasteDrum=Spent Fuel Pool Drum
-container.wasteDrumt2=Advanced Spent Fuel Pool Drum
+tile.waste_drum.name=Cooling Drum
+container.wasteDrum=Cooling Drum
+tile.waste_drum_t2.name=Advanced Cooling Drum
+container.wasteDrumt2=Advanced Cooling Drum
+desc.gui.waste_drum.info=The drum cools down hot nuclear$waste, depleted fuel, and RBMK rods$when submerged in water. More$surrounding water blocks$speed up the process.
+desc.gui.waste_drum_t2.info=The drum cools down hot nuclear$waste, depleted fuel, and RBMK rods$faster when submerged in water. More$surrounding water blocks$speed up the process.
 container.watzPowerplant=Watz Power Plant
 death.attack.acid=%1$s fell into acid.
 death.attack.ams=%1$s was bathed in deadly particles that have yet to be named by human science.
@@ -5312,9 +5316,6 @@ desc.item.watz.decay_mult=Decay multiplier: %s
 
 desc.item.coltan_compass.dist=%sm
 
-desc.gui.waste_drum_t2.info=The drum will cool down hot nuclear$waste when submerged in water. More$water speeds up the process.
-
-desc.gui.waste_drum.info=The drum will cool down hot nuclear$waste when submerged in water. More$water speeds up the process.
 
 chat.fluid_id.both_hands=Cannot configure fluid identifier while holding identifiers in both hands!
 desc.module.burntime.time=Burn time bonuses:

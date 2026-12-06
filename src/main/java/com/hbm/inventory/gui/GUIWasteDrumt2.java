@@ -36,9 +36,20 @@ public class GUIWasteDrumt2 extends GuiInfoContainer {
 	@Override
 	protected void drawGuiContainerForegroundLayer(int i, int j) {
 		String name = this.diFurnace.hasCustomInventoryName() ? this.diFurnace.getInventoryName() : I18n.format(this.diFurnace.getInventoryName());
-
-		this.fontRenderer.drawString(name, this.xSize / 2 - this.fontRenderer.getStringWidth(name) / 2, 6, 4210752);
+		drawScaledCenteredTitle(name, 6, 4210752);
 		this.fontRenderer.drawString(I18n.format("container.inventory"), 8, this.ySize - 96 + 2, 4210752);
+	}
+
+	private void drawScaledCenteredTitle(String text, int y, int color) {
+		int width = this.fontRenderer.getStringWidth(text);
+		float maxWidth = this.xSize - 16.0F;
+		float scale = width > maxWidth ? Math.max(0.75F, maxWidth / width) : 1.0F;
+
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(this.xSize / 2.0F, y, 0.0F);
+		GlStateManager.scale(scale, scale, 1.0F);
+		this.fontRenderer.drawString(text, -width / 2, 0, color);
+		GlStateManager.popMatrix();
 	}
 
 	@Override

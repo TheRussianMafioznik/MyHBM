@@ -14,6 +14,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
 
 public class TileEntityWasteDrumt2 extends TileEntityMachineBase implements ITickable {
 
@@ -59,7 +60,7 @@ public class TileEntityWasteDrumt2 extends TileEntityMachineBase implements ITic
 	@Override
 	public boolean canExtractItem(int slot, ItemStack itemStack, int amount) {
 		if (itemStack.getItem() instanceof ItemRBMKRod) {
-			return ItemRBMKRod.getCoreHeat(itemStack) < 50 && ItemRBMKRod.getHullHeat(itemStack) < 50;
+			return 50 > ItemRBMKRod.getCoreHeat(itemStack) && 50 > ItemRBMKRod.getHullHeat(itemStack);
 		}
 		return WasteDrumRecipes.isCold(itemStack);
 	}
@@ -77,9 +78,16 @@ public class TileEntityWasteDrumt2 extends TileEntityMachineBase implements ITic
 	}
 
 	public void updateWater() {
+		if (world == null) {
+			return;
+		}
 		water = 0;
 		for (EnumFacing dir : EnumFacing.VALUES) {
-			Block b = world.getBlockState(pos.offset(dir)).getBlock();
+			BlockPos offset = pos.offset(dir);
+			if (!world.isBlockLoaded(offset)) {
+				continue;
+			}
+			Block b = world.getBlockState(offset).getBlock();
 			if (b == Blocks.WATER || b == Blocks.FLOWING_WATER) {
 				water++;
 			}
@@ -108,10 +116,12 @@ public class TileEntityWasteDrumt2 extends TileEntityMachineBase implements ITic
 						ItemRBMKRod rod = (ItemRBMKRod) item;
 						rod.updateHeat(world, stack, 0.25D);
 						rod.provideHeat(world, stack, 20D, 0.25D);
+						markDirty();
 					} else if (world.rand.nextInt(r) == 0) {
 						ItemStack wasteCold = WasteDrumRecipes.getOutput(stack);
 						if (wasteCold != null) {
 							inventory.setStackInSlot(i, wasteCold.copy());
+							markDirty();
 							world.playSound(null, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 0.5F, 1.0F);
 						}
 					}

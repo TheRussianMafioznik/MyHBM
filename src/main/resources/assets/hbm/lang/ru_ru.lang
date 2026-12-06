@@ -717,8 +717,13 @@ container.turretRichard=Ричард
 container.turretTauon=Тауон
 container.uf6_tank=Бочка UF6 
 container.uuCreator=Конденсатор материи
-container.wasteDrum=Бочка с отработанным топливом
-container.wasteDrumt2=Бочка с отработанным топливом MK2
+container.wasteDrum=Охлаждающая бочка
+container.wasteDrumt2=Улучшенная охлаждающая бочка
+tile.waste_drum.name=Охлаждающая бочка
+tile.waste_drum_t2.name=Улучшенная охлаждающая бочка
+desc.gui.waste_drum.info=Бочка охлаждает горячие ядерные$отходы, обеднённое топливо и стержни$РБМК при погружении в воду. Чем$больше блоков воды вокруг,$тем быстрее процесс.
+desc.gui.waste_drum_t2.info=Бочка быстрее охлаждает горячие$ядерные отходы, обеднённое топливо$и стержни РБМК при погружении в воду.$Чем больше блоков воды вокруг,$тем быстрее процесс.
+
 container.watzPowerplant=Реактор ВАТЦЗ
 death.attack.acid=%1$s упал в кислоту
 death.attack.ams=%1$s искупался в смертельных частицах, ещё неизвестных науке
@@ -5560,10 +5565,6 @@ desc.item.watz.heat_mult=Множитель нагрева: %s
 desc.item.watz.decay_mult=Множитель распада: %s
 
 desc.item.coltan_compass.dist=%s м
-
-desc.gui.waste_drum_t2.info=Бочка охлаждает горячие ядерные$отходы при погружении в воду. Чем$больше воды, тем быстрее процесс.
-
-desc.gui.waste_drum.info=Бочка охлаждает горячие ядерные$отходы при погружении в воду. Чем$больше воды, тем быстрее процесс.
 
 desc.module.burntime.time=Бонусы времени горения:
 desc.module.burntime.heat=Бонусы теплоотдачи:

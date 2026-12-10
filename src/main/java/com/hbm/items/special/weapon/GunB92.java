@@ -1,9 +1,7 @@
-	package com.hbm.items.special.weapon;
+package com.hbm.items.special.weapon;
 
 import java.util.List;
-import java.util.Random;
 
-import com.google.common.collect.Multimap;
 import com.hbm.entity.effect.EntityCloudFleijaRainbow;
 import com.hbm.entity.logic.EntityNukeExplosionMK3;
 import com.hbm.entity.projectile.EntityExplosiveBeam;
@@ -11,12 +9,12 @@ import com.hbm.interfaces.IHasCustomModel;
 import com.hbm.items.ModItems;
 import com.hbm.lib.HBMSoundHandler;
 import com.hbm.main.MainRegistry;
+import com.hbm.util.I18nUtil;
 
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -37,13 +35,10 @@ public class GunB92 extends Item implements IHasCustomModel {
 
 	public static final ModelResourceLocation b92Model = new ModelResourceLocation("hbm:gun_b92", "inventory");
 
-	Random rand = new Random();
-
 	public int dmgMin = 16;
 	public int dmgMax = 28;
 
 	public GunB92(String s) {
-
 		this.maxStackSize = 1;
 		this.setTranslationKey(s);
 		this.setRegistryName(s);
@@ -53,8 +48,9 @@ public class GunB92 extends Item implements IHasCustomModel {
 
 	@Override
 	public void onPlayerStoppedUsing(ItemStack stack, World worldIn, EntityLivingBase entityLiving, int timeLeft) {
-		if (entityLiving.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND) == stack && !entityLiving.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND).isEmpty() && entityLiving.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND).getItem() == ModItems.gun_b92) {
-			entityLiving.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND).onPlayerStoppedUsing(worldIn, entityLiving, timeLeft);
+		ItemStack offhand = entityLiving.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND);
+		if (entityLiving.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND) == stack && !offhand.isEmpty() && offhand.getItem() == ModItems.gun_b92) {
+			offhand.onPlayerStoppedUsing(worldIn, entityLiving, timeLeft);
 		}
 		if (!entityLiving.isSneaking()) {
 			int j = this.getMaxItemUseDuration(stack) - timeLeft;
@@ -64,115 +60,84 @@ public class GunB92 extends Item implements IHasCustomModel {
 				j = evt.getCharge();
 			}
 
-			boolean flag = true;
+			if (10 > j) {
+				return;
+			}
 
-			if (flag) {
-				float f = j / 20.0F;
-				f = (f * f + f * 2.0F) / 3.0F;
+			int power = getPower(stack);
+			if (!worldIn.isRemote) {
+				for (int i = 0; power > i; i++) {
+					EntityExplosiveBeam entityarrow1 = new EntityExplosiveBeam(worldIn, entityLiving, 3.0F, offhand == stack);
+					float divergence = Math.min(i * 0.2F, 1.0F);
 
-				if (j < 10.0D) {
-					return;
-				}
-
-				if (j > 10.0F) {
-					f = 10.0F;
-				}
-				if (!worldIn.isRemote)
-					for (int i = 0; i < getPower(stack); i++) {
-						EntityExplosiveBeam entityarrow1;
-						entityarrow1 = new EntityExplosiveBeam(worldIn, entityLiving, 3.0F, entityLiving.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND) == stack);
-						float divergence = i * 0.2F;
-
-						if (divergence > 1F)
-							divergence = 1F;
-
-						if (i > 0) {
-							entityarrow1.motionX += rand.nextGaussian() * divergence;
-							entityarrow1.motionY += rand.nextGaussian() * divergence;
-							entityarrow1.motionZ += rand.nextGaussian() * divergence;
-						}
-
-						stack.damageItem(1, entityLiving);
-
-						worldIn.spawnEntity(entityarrow1);
+					if (i > 0) {
+						entityarrow1.motionX += worldIn.rand.nextGaussian() * divergence;
+						entityarrow1.motionY += worldIn.rand.nextGaussian() * divergence;
+						entityarrow1.motionZ += worldIn.rand.nextGaussian() * divergence;
 					}
 
-				worldIn.playSound(null, entityLiving.posX, entityLiving.posY, entityLiving.posZ, HBMSoundHandler.sparkShoot, SoundCategory.AMBIENT, 5.0F, 1.0F);
-				// Well that was a failure. Maybe I'll make it work one day
-				// if(worldIn.isRemote)
-				// ItemRenderGunAnim.b92Ani.start();
-				setAnim(stack, 1);
-				setPower(stack, 0);
+					stack.damageItem(1, entityLiving);
+					worldIn.spawnEntity(entityarrow1);
+				}
 			}
-		} else {
+
+			worldIn.playSound(null, entityLiving.posX, entityLiving.posY, entityLiving.posZ, HBMSoundHandler.sparkShoot, SoundCategory.AMBIENT, 5.0F, 1.0F);
+			setAnim(stack, 1);
+			setPower(stack, 0);
 		}
 	}
 
 	@Override
 	public void onUpdate(ItemStack stack, World world, Entity entity, int i, boolean b) {
-
 		int j = getAnim(stack);
 		if (j > 0) {
-			{
-				if (j < 30) {
-					setAnim(stack, j + 1);
+			if (30 > j) {
+				setAnim(stack, j + 1);
+			} else {
+				setAnim(stack, 0);
+			}
 
-				} else
-					setAnim(stack, 0);
+			if (j == 15) {
+				world.playSound(null, entity.posX, entity.posY, entity.posZ, HBMSoundHandler.b92Reload, SoundCategory.AMBIENT, 2.0F, 0.9F);
+				int nextPower = getPower(stack) + 1;
+				setPower(stack, nextPower);
 
-				if (j == 15) {
-					world.playSound(null, entity.posX, entity.posY, entity.posZ, HBMSoundHandler.b92Reload, SoundCategory.AMBIENT, 2.0F, 0.9F);
-					setPower(stack, getPower(stack) + 1);
+				if (nextPower > 10) {
+					setPower(stack, 0);
 
-					if (getPower(stack) > 10) {
+					if (!world.isRemote) {
+						world.playSound(null, entity.posX, entity.posY, entity.posZ, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.AMBIENT, 100.0F, world.rand.nextFloat() * 0.1F + 0.9F);
 
-						setPower(stack, 0);
+						EntityNukeExplosionMK3 exp = new EntityNukeExplosionMK3(world);
+						exp.posX = entity.posX;
+						exp.posY = entity.posY;
+						exp.posZ = entity.posZ;
+						if (!EntityNukeExplosionMK3.isJammed(world, exp)) {
+							exp.destructionRange = 50;
+							exp.speed = 25;
+							exp.coefficient = 1.0F;
+							exp.waste = false;
 
-						if (!world.isRemote) {
-							world.playSound(null, entity.posX, entity.posY, entity.posZ, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.AMBIENT, 100.0f, world.rand.nextFloat() * 0.1F + 0.9F);
+							world.spawnEntity(exp);
 
-							EntityNukeExplosionMK3 exp = new EntityNukeExplosionMK3(world);
-							exp.posX = entity.posX;
-							exp.posY = entity.posY;
-							exp.posZ = entity.posZ;
-							if(!EntityNukeExplosionMK3.isJammed(world, exp)){
-								
-								exp.destructionRange = 50;
-								exp.speed = 25;
-								exp.coefficient = 1.0F;
-								exp.waste = false;
-
-								world.spawnEntity(exp);
-
-								EntityCloudFleijaRainbow cloud = new EntityCloudFleijaRainbow(world, 50);
-								cloud.posX = entity.posX;
-								cloud.posY = entity.posY;
-								cloud.posZ = entity.posZ;
-								world.spawnEntity(cloud);
-							}
+							EntityCloudFleijaRainbow cloud = new EntityCloudFleijaRainbow(world, 50);
+							cloud.posX = entity.posX;
+							cloud.posY = entity.posY;
+							cloud.posZ = entity.posZ;
+							world.spawnEntity(cloud);
 						}
 					}
 				}
 			}
-
 		}
-
 	}
-
-	/**
-	 * How long it takes to use or consume an item
-	 */
 	@Override
-	public int getMaxItemUseDuration(ItemStack p_77626_1_) {
+	public int getMaxItemUseDuration(ItemStack stack) {
 		return 72000;
 	}
 
-	/**
-	 * returns the action that specifies what animation to play when the items
-	 * is being used
-	 */
 	@Override
-	public EnumAction getItemUseAction(ItemStack p_77661_1_) {
+	public EnumAction getItemUseAction(ItemStack stack) {
 		return EnumAction.BOW;
 	}
 
@@ -180,54 +145,43 @@ public class GunB92 extends Item implements IHasCustomModel {
 	public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn) {
 		ItemStack stack = playerIn.getHeldItem(handIn);
 		if (!playerIn.isSneaking() && getPower(stack) > 0) {
-
-			if (GunB92.getAnim(stack) == 0) {
+			if (getAnim(stack) == 0) {
 				playerIn.setActiveHand(handIn);
 			}
-
-		} else {
-			if (getAnim(stack) == 0) {
-				setAnim(stack, 1);
-			}
+		} else if (getAnim(stack) == 0) {
+			setAnim(stack, 1);
 		}
 		return super.onItemRightClick(worldIn, playerIn, handIn);
 	}
 
-	/**
-	 * Return the enchantability factor of the item, most of the time is based
-	 * on material.
-	 */
 	@Override
 	public int getItemEnchantability() {
 		return 1;
 	}
 
+	private static void addLines(List<String> list, String key) {
+		String resolved = I18nUtil.resolveKey(key);
+		for (String line : resolved.split("\\$")) {
+			list.add(line);
+		}
+	}
+
 	@Override
 	public void addInformation(ItemStack stack, World worldIn, List<String> list, ITooltipFlag flagIn) {
 		if (MainRegistry.polaroidID == 11) {
-			list.add("A weapon that came from the stars.");
-			list.add("It screams for murder.");
+			addLines(list, "desc.gun_b92.p11");
 		} else if (MainRegistry.polaroidID == 18) {
-			list.add("One could turn the gun into a bomb");
-			list.add("by overloading the capacitors...");
+			addLines(list, "desc.gun_b92.p18");
 		} else {
-			list.add("Stay away from me compootur!");
+			list.add(I18nUtil.resolveKey("desc.gun_b92.default"));
 		}
 		list.add("");
-		list.add("Projectiles explode on impact.");
-		list.add("Sneak while holding the right mouse button");
-		list.add("to charge additional energy.");
-		list.add("The more energy is stored, the less accurate");
-		list.add("the beams become.");
-		list.add("Only up to ten charges may be stored.");
+		addLines(list, "desc.gun_b92.info");
 		list.add("");
-		list.add("\"It's nerf or nothing!\"");
+		list.add(I18nUtil.resolveKey("desc.gun_b92.quote"));
 		list.add("");
-		list.add("§d§l[LEGENDARY WEAPON]");
-
-		// Yeah attribute modifiers don't work too well for this. Not sure why
-		// this even needs to be here, but oh well.
-		list.add(TextFormatting.BLUE + "+3.5 Attack Damage");
+		list.add("§d§l[" + I18nUtil.resolveKey("trait.legendary_weapon") + "]");
+		list.add(TextFormatting.BLUE + I18nUtil.resolveKey("desc.gun_b92.damage"));
 	}
 
 	@Override
@@ -235,99 +189,82 @@ public class GunB92 extends Item implements IHasCustomModel {
 		return false;
 	}
 
-	@Override
-	public Multimap<String, AttributeModifier> getItemAttributeModifiers(EntityEquipmentSlot equipmentSlot) {
-		Multimap<String, AttributeModifier> multimap = super.getItemAttributeModifiers(equipmentSlot);
-		// multimap.put(SharedMonsterAttributes.ATTACK_DAMAGE.getName(), new
-		// AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", 3.5,
-		// 0));
-		return multimap;
-	}
-
 	private static int getAnim(ItemStack stack) {
-		if (stack.getTagCompound() == null) {
-			stack.setTagCompound(new NBTTagCompound());
-			return 0;
-		}
-
-		return stack.getTagCompound().getInteger("animation");
-
+		NBTTagCompound tag = stack.getTagCompound();
+		return tag != null ? tag.getInteger("animation") : 0;
 	}
 
 	private static void setAnim(ItemStack stack, int i) {
-		if (stack.getTagCompound() == null) {
-			stack.setTagCompound(new NBTTagCompound());
+		NBTTagCompound tag = stack.getTagCompound();
+		if (tag == null) {
+			tag = new NBTTagCompound();
+			stack.setTagCompound(tag);
 		}
-
-		stack.getTagCompound().setInteger("animation", i);
-
+		tag.setInteger("animation", i);
 	}
 
 	private static int getPower(ItemStack stack) {
-		if (stack.getTagCompound() == null) {
-			stack.setTagCompound(new NBTTagCompound());
-			return 0;
-		}
-
-		return stack.getTagCompound().getInteger("energy");
-
+		NBTTagCompound tag = stack.getTagCompound();
+		return tag != null ? tag.getInteger("energy") : 0;
 	}
 
 	private static void setPower(ItemStack stack, int i) {
-		if (stack.getTagCompound() == null) {
-			stack.setTagCompound(new NBTTagCompound());
+		NBTTagCompound tag = stack.getTagCompound();
+		if (tag == null) {
+			tag = new NBTTagCompound();
+			stack.setTagCompound(tag);
 		}
-
-		stack.getTagCompound().setInteger("energy", i);
-
+		tag.setInteger("energy", i);
 	}
 
 	public static float getRotationFromAnim(ItemStack stack, float partialTicks) {
-		float rad = 0.0174533F;
-		rad *= 7.5F;
+		float rad = 0.0174533F * 7.5F;
 		int i = getAnim(stack);
-		// i+=partialTicks;
-		if (i < 10)
+		if (10 > i) {
 			return 0;
+		}
 		i -= 10;
 
-		if (i < 6)
+		if (6 > i) {
 			return rad * (i - 1 + partialTicks);
-		if (i > 14)
+		}
+		if (i > 14) {
 			return rad * (5 - (i + partialTicks - 15));
+		}
 		return rad * 5;
 	}
 
 	public static float getOffsetFromAnim(ItemStack stack, float partialTicks) {
 		float i = getAnim(stack);
-		if (i < 10)
+		if (10 > i) {
 			return 0;
+		}
 		i -= 10;
 
-		if (i < 10)
+		if (10 > i) {
 			return (i + partialTicks) / 10;
-		else
-			return 2 - ((i + partialTicks) / 10);
+		}
+		return 2 - ((i + partialTicks) / 10);
 	}
 
 	public static float getTransFromAnim(ItemStack stack, float partialTicks) {
 		float i = getAnim(stack);
-		if (i < 10)
+		if (10 > i) {
 			return 0;
+		}
 		i -= 10;
 
-		if (i > 4 && i < 10)
+		if (i > 4 && 10 > i) {
 			return (i + partialTicks - 5) * 0.05F;
-
-		if (i > 9 && i < 15)
+		}
+		if (i > 9 && 15 > i) {
 			return (10 * 0.05F) - ((i + partialTicks - 5) * 0.05F);
-
+		}
 		return 0;
 	}
 
 	@Override
-	public EnumRarity getRarity(ItemStack p_77613_1_) {
-
+	public EnumRarity getRarity(ItemStack stack) {
 		return EnumRarity.UNCOMMON;
 	}
 

@@ -1,6 +1,17 @@
 package com.hbm.items.tool;
 
-import api.hbm.item.IDepthRockTool;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.lwjgl.opengl.GL11;
+import net.minecraft.util.SoundCategory;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
@@ -24,6 +35,8 @@ import com.hbm.packet.NBTItemControlPacket;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.util.EnchantmentUtil;
 import com.hbm.util.I18nUtil;
+
+import api.hbm.item.IDepthRockTool;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -42,14 +55,26 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Enchantments;
+import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.item.*;
+import net.minecraft.item.EnumAction;
+import net.minecraft.item.EnumRarity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemBow;
+import net.minecraft.item.ItemFishingRod;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.play.server.SPacketBlockChange;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.*;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
@@ -60,18 +85,15 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-
-import java.util.*;
 
 public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRockTool {
 
-	private EnumToolType toolType;
+	private final EnumToolType toolType;
 	private EnumRarity rarity = EnumRarity.COMMON;
 	protected float damage;
 	protected double movement;
-	private List<ToolAbility> breakAbility = new ArrayList<>();
-	private List<WeaponAbility> hitAbility = new ArrayList<>();
+	private final List<ToolAbility> breakAbility = new ArrayList<>();
+	private final List<WeaponAbility> hitAbility = new ArrayList<>();
 	public static int dropX = 0, dropY = 0, dropZ = 0;
 	private boolean rockBreaker = false;
 	protected AvailableAbilities availableAbilities = new AvailableAbilities().addToolAbilities();
@@ -93,8 +115,15 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		SHOVEL(Sets.newHashSet(Material.CLAY, Material.SAND, Material.GROUND, Material.SNOW, Material.CRAFTED_SNOW), Sets.newHashSet(Blocks.CLAY, Blocks.DIRT, Blocks.FARMLAND, Blocks.GRASS, Blocks.GRAVEL, Blocks.MYCELIUM, Blocks.SAND, Blocks.SNOW, Blocks.SNOW_LAYER, Blocks.SOUL_SAND, Blocks.GRASS_PATH, Blocks.CONCRETE_POWDER)),
 		MINER(Sets.newHashSet(Material.GRASS, Material.IRON, Material.ANVIL, Material.ROCK, Material.CLAY, Material.SAND, Material.GROUND, Material.SNOW, Material.CRAFTED_SNOW));
 
-		EnumToolType(Set<Material> materials) { this.materials = materials; }
-		EnumToolType(Set<Material> materials, Set<Block> blocks) { this.materials = materials; this.blocks = blocks; }
+		EnumToolType(Set<Material> materials) {
+			this.materials = materials;
+		}
+
+		EnumToolType(Set<Material> materials, Set<Block> blocks) {
+			this.materials = materials;
+			this.blocks = blocks;
+		}
+
 		public Set<Material> materials = new HashSet<>();
 		public Set<Block> blocks = new HashSet<>();
 	}
@@ -132,7 +161,7 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		} else if (ability instanceof ToolAbility.LuckAbility) {
 			availableAbilities.addAbility(IToolHarvestAbility.LUCK, ((ToolAbility.LuckAbility) ability).getLuck());
 		} else if (ability instanceof ToolAbility.ExplosionAbility) {
-			float[] explosionLevels = {0F, 2.5F, 5F, 10F, 15F};
+			float[] explosionLevels = { 0F, 2.5F, 5F, 10F, 15F };
 			float target = ((ToolAbility.ExplosionAbility) ability).getStrength();
 			int lvl = findLevelIndexFloat(explosionLevels, target);
 			availableAbilities.addAbility(IToolAreaAbility.EXPLOSION, lvl);
@@ -162,6 +191,12 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		return this;
 	}
 
+	@SuppressWarnings("deprecation")
+	@Override
+	public EnumRarity getRarity(ItemStack stack) {
+		return this.rarity != null ? this.rarity : super.getRarity(stack);
+	}
+
 	public ItemToolAbility setDepthRockBreaker() {
 		this.rockBreaker = true;
 		return this;
@@ -170,14 +205,19 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 	public AvailableAbilities getAvailableAbilities() {
 		return availableAbilities;
 	}
-
-
 	public static class Configuration {
 		public List<ToolPreset> presets;
 		public int currentPreset;
 
-		public Configuration() { this.presets = null; this.currentPreset = 0; }
-		public Configuration(List<ToolPreset> presets, int currentPreset) { this.presets = presets; this.currentPreset = currentPreset; }
+		public Configuration() {
+			this.presets = null;
+			this.currentPreset = 0;
+		}
+
+		public Configuration(List<ToolPreset> presets, int currentPreset) {
+			this.presets = presets;
+			this.currentPreset = currentPreset;
+		}
 
 		public void writeToNBT(NBTTagCompound nbt) {
 			nbt.setInteger("ability", currentPreset);
@@ -194,11 +234,14 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 			currentPreset = nbt.getInteger("ability");
 			NBTTagList nbtPresets = nbt.getTagList("abilityPresets", 10);
 			int numPresets = Math.min(nbtPresets.tagCount(), 99);
-			presets = new ArrayList<>(numPresets);
-			for (int i = 0; i < numPresets; i++) {
+			presets = new ArrayList<>(Math.max(1, numPresets));
+			for (int i = 0; numPresets > i; i++) {
 				ToolPreset preset = new ToolPreset();
 				preset.readFromNBT(nbtPresets.getCompoundTagAt(i));
 				presets.add(preset);
+			}
+			if (presets.isEmpty()) {
+				presets.add(new ToolPreset());
 			}
 			currentPreset = Math.max(0, Math.min(currentPreset, presets.size() - 1));
 		}
@@ -222,10 +265,14 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		}
 
 		public void restrictTo(AvailableAbilities availableAbilities) {
-			for (ToolPreset preset : presets) preset.restrictTo(availableAbilities);
+			for (ToolPreset preset : presets) {
+				preset.restrictTo(availableAbilities);
+			}
 		}
 
-		public ToolPreset getActivePreset() { return presets.get(currentPreset); }
+		public ToolPreset getActivePreset() {
+			return presets.get(currentPreset);
+		}
 	}
 
 	public Configuration getConfiguration(ItemStack stack) {
@@ -244,7 +291,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
 		config.writeToNBT(stack.getTagCompound());
 	}
-
 
 	@Override
 	public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean isSelected) {
@@ -339,7 +385,7 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		if (player.isSneaking()) {
 			config.currentPreset = 0;
 		} else {
-			if (config.presets.size() < 2) return;
+			if (2 > config.presets.size()) return;
 			config.currentPreset = (config.currentPreset + 1) % config.presets.size();
 		}
 
@@ -359,7 +405,7 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		if (player.isSneaking()) {
 			config.currentPreset = 0;
 		} else {
-			if (config.presets.size() < 2) return;
+			if (2 > config.presets.size()) return;
 			config.currentPreset = (config.currentPreset + 1) % config.presets.size();
 		}
 
@@ -374,7 +420,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 
 		MainRegistry.proxy.displayTooltipLegacy(msg, 11);
 	}
-
 
 	private boolean isOffHandInteractive(ItemStack offhand, EntityPlayer player) {
 		if (offhand.isEmpty()) return false;
@@ -406,8 +451,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 
 		return offhand.getItemUseAction() != EnumAction.NONE;
 	}
-
-
 	@Override
 	public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, EntityPlayer player) {
 		World world = player.world;
@@ -491,13 +534,16 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 
 		String harvestTool = block.getHarvestTool(state);
 		if (harvestTool != null) {
-            return switch (toolType) {
-                case PICKAXE -> harvestTool.equals("pickaxe");
-                case AXE -> harvestTool.equals("axe");
-                case SHOVEL -> harvestTool.equals("shovel");
-                case MINER ->
-                        harvestTool.equals("pickaxe") || harvestTool.equals("axe") || harvestTool.equals("shovel");
-            };
+			switch (toolType) {
+			case PICKAXE:
+				return harvestTool.equals("pickaxe");
+			case AXE:
+				return harvestTool.equals("axe");
+			case SHOVEL:
+				return harvestTool.equals("shovel");
+			case MINER:
+				return harvestTool.equals("pickaxe") || harvestTool.equals("axe") || harvestTool.equals("shovel");
+			}
 		}
 
 		return false;
@@ -511,7 +557,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 				|| b instanceof BlockGasBase
 				|| b.getDefaultState().getMaterial() == ModBlocks.materialGas;
 	}
-
 
 	public void breakExtraBlock(World world, int x, int y, int z, EntityPlayer player, int refX, int refY, int refZ) {
 		breakExtraBlock(world, x, y, z, player, refX, refY, refZ, EnumHand.MAIN_HAND);
@@ -532,8 +577,10 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 
 		if (isForbiddenBlock(block)) return;
 
-		if (block.isReplaceable(world, pos) && block.getItemDropped(state, world.rand, 0) == null) return;
-		if (block.isReplaceable(world, pos) && block.getItemDropped(state, world.rand, 0) == net.minecraft.init.Items.AIR) return;
+		if (block.isReplaceable(world, pos)) {
+			Item dropped = block.getItemDropped(state, world.rand, 0);
+			if (dropped == null || dropped == Items.AIR) return;
+		}
 
 		if (!canHarvestBlock(state, stack)) return;
 
@@ -542,15 +589,16 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		float strength = ForgeHooks.blockStrength(state, player, world, pos);
 
 		if (!ForgeHooks.canHarvestBlock(block, player, world, pos)) return;
-		if (refStrength / strength > 10f) return;
+		if (refStrength / strength > 10F) return;
 
 		int event = ForgeHooks.onBlockBreakEvent(world, player.interactionManager.getGameType(), player, pos);
-		if (event < 0) return;
+		if (0 > event) return;
 
 		if (player.capabilities.isCreativeMode) {
 			block.onBlockHarvested(world, pos, state, player);
-			if (block.removedByPlayer(state, world, pos, player, false))
+			if (block.removedByPlayer(state, world, pos, player, false)) {
 				block.onPlayerDestroy(world, pos, state);
+			}
 			player.connection.sendPacket(new SPacketBlockChange(world, pos));
 			return;
 		}
@@ -577,7 +625,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		player.connection.sendPacket(new SPacketBlockChange(world, pos));
 	}
 
-
 	@Override
 	public boolean hitEntity(ItemStack stack, EntityLivingBase target, EntityLivingBase attacker) {
 		if (!attacker.world.isRemote && !this.hitAbility.isEmpty() && attacker instanceof EntityPlayer && canOperate(stack)) {
@@ -589,7 +636,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		return true;
 	}
 
-
 	@Override
 	public Multimap<String, AttributeModifier> getItemAttributeModifiers(EntityEquipmentSlot slot) {
 		Multimap<String, AttributeModifier> map = HashMultimap.create();
@@ -599,7 +645,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		}
 		return map;
 	}
-
 
 	public static void standardDigPost(World world, int x, int y, int z, EntityPlayerMP player, EnumHand hand) {
 		BlockPos pos = new BlockPos(x, y, z);
@@ -643,7 +688,6 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 		return flag;
 	}
 
-
 	@SideOnly(Side.CLIENT)
 	@Override
 	public boolean hasEffect(ItemStack stack) {
@@ -665,11 +709,14 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 			}
 		}
 
-		if (this.rockBreaker)
+		if (this.rockBreaker) {
 			list.add("§5[" + I18nUtil.resolveKey("trait.unmineable") + "]§d " + I18nUtil.resolveKey("tool.ability.canmine"));
+		}
 	}
 
-	protected boolean canOperate(ItemStack stack) { return true; }
+	protected boolean canOperate(ItemStack stack) {
+		return true;
+	}
 
 	@Override
 	public boolean canBreakRock(World world, EntityPlayer player, ItemStack tool, IBlockState block, BlockPos pos) {
@@ -685,35 +732,32 @@ public class ItemToolAbility extends ItemTool implements IItemAbility, IDepthRoc
 
 		if (uv == null) return;
 
-		GuiIngame gui = Minecraft.getMinecraft().ingameGUI;
-		int size = 16;
-
-		GlStateManager.pushMatrix();
-		Minecraft.getMinecraft().renderEngine.bindTexture(GUIScreenToolAbility.texture);
-		GlStateManager.enableBlend();
-		GlStateManager.disableLighting();
-		GlStateManager.disableDepth();
-		GlStateManager.depthMask(false);
-		GlStateManager.color(1F, 1F, 1F, 1F);
-
-		OpenGlHelper.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, 1, 0);
-		gui.drawTexturedModalRect(
-				event.getResolution().getScaledWidth() / 2 - size - 8,
-				event.getResolution().getScaledHeight() / 2 + 8,
-				uv.getKey(), uv.getValue(), size, size);
-		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
-		GlStateManager.disableBlend();
-		GlStateManager.enableDepth();
-		GlStateManager.depthMask(true);
-		GlStateManager.color(1F, 1F, 1F, 1F);
-		GlStateManager.popMatrix();
-		Minecraft.getMinecraft().renderEngine.bindTexture(Gui.ICONS);
-	}
-
-	private int findLevelIndexFloat(float[] values, float target) {
-		for (int i = 0; i < values.length; i++) {
-			if (Math.abs(values[i] - target) < 0.01F) return i;
-		}
-		return values.length - 1;
-	}
+GuiIngame gui = Minecraft.getMinecraft().ingameGUI;
+int size = 16;
+GlStateManager.pushMatrix();
+Minecraft.getMinecraft().renderEngine.bindTexture(GUIScreenToolAbility.texture);
+GlStateManager.enableBlend();
+GlStateManager.disableLighting();
+GlStateManager.disableDepth();
+GlStateManager.depthMask(false);
+GlStateManager.color(1F, 1F, 1F, 1F);
+OpenGlHelper.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, 1, 0);
+gui.drawTexturedModalRect(
+event.getResolution().getScaledWidth() / 2 - size - 8,
+event.getResolution().getScaledHeight() / 2 + 8,
+uv.getKey(), uv.getValue(), size, size);
+OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
+GlStateManager.disableBlend();
+GlStateManager.enableDepth();
+GlStateManager.depthMask(true);
+GlStateManager.color(1F, 1F, 1F, 1F);
+GlStateManager.popMatrix();
+Minecraft.getMinecraft().renderEngine.bindTexture(Gui.ICONS);
+}
+private int findLevelIndexFloat(float[] values, float target) {
+for (int i = 0; values.length > i; i++) {
+if (0.01F > Math.abs(values[i] - target)) return i;
+}
+return values.length - 1;
+}
 }

@@ -3,8 +3,6 @@ package com.hbm.items.weapon;
 import java.lang.reflect.Field;
 import java.util.List;
 
-import com.hbm.handler.threading.PacketThreading;
-import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import com.hbm.config.GeneralConfig;
@@ -13,6 +11,7 @@ import com.hbm.handler.BulletConfigSyncingUtil;
 import com.hbm.handler.BulletConfiguration;
 import com.hbm.handler.GunConfiguration;
 import com.hbm.handler.HbmKeybinds;
+import com.hbm.handler.threading.PacketThreading;
 import com.hbm.interfaces.IHoldableWeapon;
 import com.hbm.interfaces.IItemHUD;
 import com.hbm.items.ModItems;
@@ -29,6 +28,7 @@ import com.hbm.render.anim.HbmAnimations.AnimType;
 import com.hbm.render.anim.HbmAnimations.Animation;
 import com.hbm.render.misc.RenderScreenOverlay;
 import com.hbm.render.misc.RenderScreenOverlay.Crosshair;
+import com.hbm.util.I18nUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -61,9 +61,9 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 	public static Field hurtResistantTime;
 
 	@SideOnly(Side.CLIENT)
-	public static boolean m1;// = false;
+	public static boolean m1;
 	@SideOnly(Side.CLIENT)
-	public static boolean m2;// = false;
+	public static boolean m2;
 	public static boolean oldClickRight;
 	public static boolean oldClickLeft;
 
@@ -83,18 +83,19 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 
 	@Override
 	public void onUpdate(ItemStack stack, World world, Entity entity, int itemSlot, boolean isSelected) {
-		EnumHand hand = null;
-		if(entity instanceof EntityPlayer) {
-			if(((EntityPlayer) entity).getHeldItem(EnumHand.MAIN_HAND) == stack) {
+		if (entity instanceof EntityPlayer) {
+			EntityPlayer player = (EntityPlayer) entity;
+			EnumHand hand = null;
+			if (player.getHeldItem(EnumHand.MAIN_HAND) == stack) {
 				hand = EnumHand.MAIN_HAND;
-			} else if(((EntityPlayer) entity).getHeldItem(EnumHand.OFF_HAND) == stack) {
+			} else if (player.getHeldItem(EnumHand.OFF_HAND) == stack) {
 				hand = EnumHand.OFF_HAND;
 			}
-			if(hand != null) {
-				if(FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT && world.isRemote) {
-					updateClient(stack, world, (EntityPlayer) entity, itemSlot, hand);
+			if (hand != null) {
+				if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT && world.isRemote) {
+					updateClient(stack, world, player, itemSlot, hand);
 				} else {
-					updateServer(stack, world, (EntityPlayer) entity, itemSlot, hand);
+					updateServer(stack, world, player, itemSlot, hand);
 				}
 			}
 		}
@@ -107,35 +108,33 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 
 	@SideOnly(Side.CLIENT)
 	protected void updateClient(ItemStack stack, World world, EntityPlayer entity, int slot, EnumHand hand) {
-
 		boolean clickLeft = Mouse.isButtonDown(0);
 		boolean clickRight = Mouse.isButtonDown(1);
 		boolean left = m1;
 		boolean right = m2;
-		
-		if(hand != null) {
-			if(left && right) {
+
+		if (hand != null) {
+			if (left && right) {
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 0, hand));
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 1, hand));
 				m1 = false;
 				m2 = false;
 			}
-			
-			if((m1 || getIsMouseDown(stack)) && !clickLeft) {
+
+			if ((m1 || getIsMouseDown(stack)) && !clickLeft) {
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 0, hand));
 				m1 = false;
 				endActionClient(stack, world, entity, true, hand);
 			}
-			
-			if((m2 || getIsAltDown(stack)) && !clickRight) {
+
+			if ((m2 || getIsAltDown(stack)) && !clickRight) {
 				PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(false, (byte) 1, hand));
 				m2 = false;
 				endActionClient(stack, world, entity, false, hand);
 			}
-			
-			if(mainConfig.reloadType != GunConfiguration.RELOAD_NONE || (altConfig != null && altConfig.reloadType != 0)) {
-				
-				if((HbmKeybinds.reloadKey.isKeyDown() && (getMag(stack) < mainConfig.ammoCap || (mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0)))) {
+
+			if (mainConfig.reloadType != GunConfiguration.RELOAD_NONE || (altConfig != null && altConfig.reloadType != 0)) {
+				if (HbmKeybinds.reloadKey.isKeyDown() && (mainConfig.ammoCap > getMag(stack) || (mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0))) {
 					PacketDispatcher.wrapper.sendToServer(new GunButtonPacket(true, (byte) 2, hand));
 					setIsReloading(stack, true);
 					resetReloadCycle(stack);
@@ -147,211 +146,187 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 	}
 
 	protected void updateServer(ItemStack stack, World world, EntityPlayer player, int slot, EnumHand hand) {
-		if(getDelay(stack) > 0 && hand != null)
+		if (getDelay(stack) > 0 && hand != null) {
 			setDelay(stack, getDelay(stack) - 1);
-		
-		if(getIsMouseDown(stack) && hand == null) {
+		}
+
+		if (getIsMouseDown(stack) && hand == null) {
 			setIsMouseDown(stack, false);
 		}
-		
-		if(getIsAltDown(stack) && hand == null) {
+
+		if (getIsAltDown(stack) && hand == null) {
 			setIsAltDown(stack, false);
 		}
-		if(GeneralConfig.enableGuns && mainConfig.firingMode == GunConfiguration.FIRE_AUTO && getIsMouseDown(stack) && tryShoot(stack, world, player, hand != null)) {
 
+		if (GeneralConfig.enableGuns && mainConfig.firingMode == GunConfiguration.FIRE_AUTO && getIsMouseDown(stack) && tryShoot(stack, world, player, hand != null)) {
 			fire(stack, world, player, hand);
 			setDelay(stack, mainConfig.rateOfFire);
-			// setMag(stack, getMag(stack) - 1);
 		}
 
-		if(getIsReloading(stack) && hand != null) {
+		if (getIsReloading(stack) && hand != null) {
 			reload2(stack, world, player, hand);
 		}
 	}
-
-	// tries to shoot, bullet checks are done here
 	protected boolean tryShoot(ItemStack stack, World world, EntityPlayer player, boolean main) {
-
-		if(main && getDelay(stack) == 0 && !getIsReloading(stack) && getItemWear(stack) < mainConfig.durability) {
-
-			if(mainConfig.reloadType == GunConfiguration.RELOAD_NONE) {
+		if (main && getDelay(stack) == 0 && !getIsReloading(stack) && mainConfig.durability > getItemWear(stack)) {
+			if (mainConfig.reloadType == GunConfiguration.RELOAD_NONE) {
 				return getBeltSize(player, getBeltType(player, stack, main)) > 0;
-
-			} else {
-				return getMag(stack) > 0;
 			}
+			return getMag(stack) > 0;
 		}
 
-		if(!main && altConfig != null && getDelay(stack) == 0 && !getIsReloading(stack) && getItemWear(stack) < mainConfig.durability) {
-
-			if(altConfig.reloadType == GunConfiguration.RELOAD_NONE) {
+		if (!main && altConfig != null && getDelay(stack) == 0 && !getIsReloading(stack) && mainConfig.durability > getItemWear(stack)) {
+			if (altConfig.reloadType == GunConfiguration.RELOAD_NONE) {
 				return getBeltSize(player, getBeltType(player, stack, main)) > 0;
-				
-			} else {
-				return getMag(stack) > 0;
 			}
+			return getMag(stack) > 0;
 		}
 
 		return false;
 	}
 
 	public boolean hasAmmo(ItemStack stack, EntityPlayer player, boolean main) {
-		
-		if(mainConfig.reloadType == GunConfiguration.RELOAD_NONE || !main) {
+		if (mainConfig.reloadType == GunConfiguration.RELOAD_NONE || !main) {
 			return getBeltSize(player, getBeltType(player, stack, main)) > 0;
-			
-		} else {
-			return getMag(stack) > 0;
 		}
+		return getMag(stack) > 0;
 	}
-	
-	// called every time the gun shoots, overridden to change bullet
-	// entity/special additions
-	private void fire(ItemStack stack, World world, EntityPlayer player, EnumHand hand) {
-		BulletConfiguration config = null;
-		
-		if(mainConfig.reloadType == GunConfiguration.RELOAD_NONE) {
-			config = getBeltCfg(player, stack, true);
-		} else {
-			config = BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(getMagType(stack)));
+
+	private BulletConfiguration getCurrentMagConfig(ItemStack stack) {
+		if (mainConfig.config.isEmpty()) {
+			return null;
 		}
-		
+		int idx = Math.max(0, Math.min(getMagType(stack), mainConfig.config.size() - 1));
+		return BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(idx));
+	}
+
+	private void fire(ItemStack stack, World world, EntityPlayer player, EnumHand hand) {
+		BulletConfiguration config = (mainConfig.reloadType == GunConfiguration.RELOAD_NONE)
+				? getBeltCfg(player, stack, true)
+				: getCurrentMagConfig(stack);
+		if (config == null) {
+			return;
+		}
+
 		int bullets = getBullets(world, player, hand, config);
-		
-		for(int k = 0; k < mainConfig.roundsPerCycle; k++) {
-			
-			if(!hasAmmo(stack, player, true))
+
+		for (int k = 0; mainConfig.roundsPerCycle > k; k++) {
+			if (!hasAmmo(stack, player, true)) {
 				break;
-			
-			for(int i = 0; i < bullets; i++) {
+			}
+
+			for (int i = 0; bullets > i; i++) {
 				spawnProjectile(world, player, stack, BulletConfigSyncingUtil.getKey(config), hand);
 			}
-			
+
 			useUpAmmo(player, stack, true);
 			player.inventoryContainer.detectAndSendChanges();
-			
+
 			int wear = (int) Math.ceil(config.wear / (1F + EnchantmentHelper.getEnchantmentLevel(Enchantments.UNBREAKING, stack)));
 			setItemWear(stack, getItemWear(stack) + wear);
 		}
-		
+
 		world.playSound(null, player.posX, player.posY, player.posZ, mainConfig.firingSound, SoundCategory.PLAYERS, 1.0F, mainConfig.firingPitch);
 
-		if(player.getDisplayName().equals("Vic4Games")) {
+		if (player instanceof EntityPlayerMP && "Vic4Games".equals(player.getName())) {
 			NBTTagCompound nbt = new NBTTagCompound();
 			nbt.setString("type", "justTilt");
 			nbt.setInteger("time", mainConfig.rateOfFire + 1);
 			PacketThreading.createSendToThreadedPacket(new AuxParticlePacketNT(nbt, player.posX, player.posY, player.posZ), (EntityPlayerMP) player);
 		}
 	}
-	
-	protected int getBullets(World world, EntityPlayer player, EnumHand hand, BulletConfiguration config){
+
+	protected int getBullets(World world, EntityPlayer player, EnumHand hand, BulletConfiguration config) {
 		int bullets = config.bulletsMin;
-		if(config.bulletsMax > config.bulletsMin)
+		if (config.bulletsMax > config.bulletsMin) {
 			bullets += world.rand.nextInt(config.bulletsMax - config.bulletsMin);
+		}
 		return bullets;
 	}
 
-	// unlike fire(), being called does not automatically imply success, some
-	// things may still have to be handled before spawning the projectile
 	protected void altFire(ItemStack stack, World world, EntityPlayer player, EnumHand hand) {
-		if(altConfig == null)
+		if (altConfig == null) {
 			return;
+		}
 
 		BulletConfiguration config = getBeltCfg(player, stack, false);
-		
+		if (config == null) {
+			return;
+		}
+
 		int bullets = config.bulletsMin;
-		
-		for(int k = 0; k < altConfig.roundsPerCycle; k++) {
 
-			if(!hasAmmo(stack, player, false))
+		for (int k = 0; altConfig.roundsPerCycle > k; k++) {
+			if (!hasAmmo(stack, player, false)) {
 				break;
+			}
 
-			if(config.bulletsMax > config.bulletsMin)
+			if (config.bulletsMax > config.bulletsMin) {
 				bullets += world.rand.nextInt(config.bulletsMax - config.bulletsMin);
-			
-			for(int i = 0; i < bullets; i++) {
+			}
+
+			for (int i = 0; bullets > i; i++) {
 				spawnProjectile(world, player, stack, BulletConfigSyncingUtil.getKey(config), hand);
 			}
-			
+
 			useUpAmmo(player, stack, false);
 			setItemWear(stack, getItemWear(stack) + config.wear);
 			player.inventoryContainer.detectAndSendChanges();
 		}
-		
+
 		world.playSound(null, player.posX, player.posY, player.posZ, altConfig.firingSound, SoundCategory.PLAYERS, 1.0F, altConfig.firingPitch);
 	}
 
-	protected EntityBulletBase getBulletEntity(World world, EntityPlayer player, ItemStack stack, int config, EnumHand hand){
-		EntityBulletBase bullet = new EntityBulletBase(world, config, player, hand);
-		return bullet;
+	protected EntityBulletBase getBulletEntity(World world, EntityPlayer player, ItemStack stack, int config, EnumHand hand) {
+		return new EntityBulletBase(world, config, player, hand);
 	}
-	
+
 	protected void spawnProjectile(World world, EntityPlayer player, ItemStack stack, int config, EnumHand hand) {
 		world.spawnEntity(getBulletEntity(world, player, stack, config, hand));
-		
-		if(this.mainConfig.animations.containsKey(AnimType.CYCLE) && player instanceof EntityPlayerMP)
+
+		if (this.mainConfig.animations.containsKey(AnimType.CYCLE) && player instanceof EntityPlayerMP) {
 			PacketDispatcher.wrapper.sendTo(new GunAnimationPacket(AnimType.CYCLE.ordinal(), hand), (EntityPlayerMP) player);
+		}
 		PacketDispatcher.wrapper.sendToAllTracking(new GunFXPacket(player, hand, FXType.FIRE), new TargetPoint(world.provider.getDimension(), player.posX, player.posY, player.posZ, 1));
 	}
-	
-	// called on click (server side, called by mouse packet)
+
 	public void startAction(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) {
-		if(mainConfig.firingMode == GunConfiguration.FIRE_MANUAL && getIsMouseDown(stack) && tryShoot(stack, world, player, main)) {
+		if (mainConfig.firingMode == GunConfiguration.FIRE_MANUAL && getIsMouseDown(stack) && tryShoot(stack, world, player, main)) {
 			fire(stack, world, player, hand);
 			setDelay(stack, mainConfig.rateOfFire);
-			//setMag(stack, getMag(stack) - 1);
-			//useUpAmmo(player, stack, main);
 		}
-		if(!main && altConfig != null && tryShoot(stack, world, player, main)) {
+		if (!main && altConfig != null && tryShoot(stack, world, player, main)) {
 			altFire(stack, world, player, hand);
 			setDelay(stack, altConfig.rateOfFire);
-			//useUpAmmo(player, stack, main);
 		}
 	}
 
-	// called on click (client side, called by update cylce)
-	public void startActionClient(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) {
-	}
+	public void startActionClient(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) { }
+	public void endAction(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) { }
+	public void endActionClient(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) { }
 
-	// called on click release (server side, called by mouse packet) for release
-	// actions like charged shots
-	public void endAction(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) {
-	}
-
-	// called on click release (client side, called by update cylce)
-	public void endActionClient(ItemStack stack, World world, EntityPlayer player, boolean main, EnumHand hand) {
-	}
-
-	// martin 2 reload algorithm
-	// now with less WET and more DRY
-	// compact, readable and most importantly, FUNCTIONAL
 	protected void reload2(ItemStack stack, World world, EntityPlayer player, EnumHand hand) {
-
-		if(getMag(stack) >= mainConfig.ammoCap) {
+		if (getMag(stack) >= mainConfig.ammoCap) {
 			setIsReloading(stack, false);
 			return;
 		}
 
-		if(getReloadCycle(stack) < 0) {
-
-			if(getMag(stack) == 0)
+		if (0 > getReloadCycle(stack)) {
+			if (getMag(stack) == 0) {
 				resetAmmoType(stack, world, player);
+			}
 
-			int count = 1;
-
-			if(mainConfig.reloadType == GunConfiguration.RELOAD_FULL) {
-
-				count = mainConfig.ammoCap - getMag(stack);
-			}	
-
-			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(getMagType(stack)));
+			int count = (mainConfig.reloadType == GunConfiguration.RELOAD_FULL) ? (mainConfig.ammoCap - getMag(stack)) : 1;
+			BulletConfiguration cfg = getCurrentMagConfig(stack);
+			if (cfg == null) {
+				setIsReloading(stack, false);
+				return;
+			}
 			Item ammo = cfg.ammo;
-
 			int loadCount = 0;
-			
-			for(int i = 0; i < count; i++) {
 
-				if(Library.hasInventoryItem(player.inventory, ammo) && getMag(stack) < mainConfig.ammoCap) {
+			for (int i = 0; count > i; i++) {
+				if (Library.hasInventoryItem(player.inventory, ammo) && mainConfig.ammoCap > getMag(stack)) {
 					Library.consumeInventoryItem(player.inventory, ammo);
 					setMag(stack, Math.min(getMag(stack) + cfg.ammoCount, mainConfig.ammoCap));
 					loadCount++;
@@ -361,143 +336,121 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 				}
 			}
 
-			if(getMag(stack) >= mainConfig.ammoCap) {
+			if (getMag(stack) >= mainConfig.ammoCap) {
 				setIsReloading(stack, false);
 			} else {
 				resetReloadCycle(stack);
 			}
-			
-			if(loadCount > 0){
+
+			if (loadCount > 0) {
 				onAmmoLoad(world, player, stack, loadCount, hand);
+				if (mainConfig.reloadSoundEnd && mainConfig.reloadSound != null) {
+					world.playSound(null, player.posX, player.posY, player.posZ, mainConfig.reloadSound, SoundCategory.PLAYERS, 1.0F, 1.0F);
+				}
 			}
-
-			if(loadCount > 0 && mainConfig.reloadSoundEnd && mainConfig.reloadSound != null)
-				world.playSound(null, player.posX, player.posY, player.posZ, mainConfig.reloadSound, SoundCategory.PLAYERS, 1.0F, 1.0F);
-
 		} else {
 			setReloadCycle(stack, getReloadCycle(stack) - 1);
 		}
 
-		if(stack != player.getHeldItem(hand)) {
+		if (stack != player.getHeldItem(hand)) {
 			setReloadCycle(stack, 0);
 			setIsReloading(stack, false);
 		}
 	}
-	
-	public void onAmmoLoad(World world, EntityPlayer player, ItemStack stack, int loadCount, EnumHand hand){
-	}
 
-	// initiates a reload
+	public void onAmmoLoad(World world, EntityPlayer player, ItemStack stack, int loadCount, EnumHand hand) { }
+
 	public void startReloadAction(ItemStack stack, World world, EntityPlayer player, EnumHand hand) {
-
-		if(player.isSneaking() && mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0) {
-			
-			if(getMag(stack) == mainConfig.ammoCap) {
+		if (player.isSneaking() && mainConfig.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0) {
+			if (getMag(stack) == mainConfig.ammoCap) {
 				setMag(stack, 0);
 				this.resetAmmoType(stack, world, player);
 				player.playSound(SoundEvents.BLOCK_PISTON_EXTEND, 1.0F, 1.0F);
 			}
-			
 			return;
 		}
-		
-		if(getMag(stack) == mainConfig.ammoCap)
-			return;
-		
-		if(getIsReloading(stack))
-			return;
 
-		if(!mainConfig.reloadSoundEnd && mainConfig.reloadSound != null)
+		if (getMag(stack) == mainConfig.ammoCap || getIsReloading(stack)) {
+			return;
+		}
+
+		if (!mainConfig.reloadSoundEnd && mainConfig.reloadSound != null) {
 			world.playSound(null, player.posX, player.posY, player.posZ, mainConfig.reloadSound, SoundCategory.PLAYERS, 1.0F, 1.0F);
-		
-		PacketDispatcher.wrapper.sendTo(new GunAnimationPacket(AnimType.RELOAD.ordinal(), hand), (EntityPlayerMP) player);
+		}
+
+		if (player instanceof EntityPlayerMP) {
+			PacketDispatcher.wrapper.sendTo(new GunAnimationPacket(AnimType.RELOAD.ordinal(), hand), (EntityPlayerMP) player);
+		}
 
 		setIsReloading(stack, true);
 		resetReloadCycle(stack);
 	}
 
 	public boolean canReload(ItemStack stack, World world, EntityPlayer player) {
-
-		if(getMag(stack) == 0) {
-
-			for(Integer config : mainConfig.config) {
-
+		if (getMag(stack) == 0) {
+			for (Integer config : mainConfig.config) {
 				BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
-
-				if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
+				if (cfg != null && Library.hasInventoryItem(player.inventory, cfg.ammo)) {
 					return true;
 				}
 			}
-
 		} else {
-
-			Item ammo = BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(getMagType(stack))).ammo;
-			if(Library.hasInventoryItem(player.inventory, ammo))
+			BulletConfiguration cfg = getCurrentMagConfig(stack);
+			if (cfg != null && Library.hasInventoryItem(player.inventory, cfg.ammo)) {
 				return true;
+			}
 		}
-
 		return false;
 	}
 
-	// searches the player's inv for next fitting ammo type and changes the
-	// gun's mag
 	protected void resetAmmoType(ItemStack stack, World world, EntityPlayer player) {
-
-		for(Integer config : mainConfig.config) {
-
-			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
-
-			if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
-				setMagType(stack, mainConfig.config.indexOf(config));
+		for (int i = 0; mainConfig.config.size() > i; i++) {
+			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(i));
+			if (cfg != null && Library.hasInventoryItem(player.inventory, cfg.ammo)) {
+				setMagType(stack, i);
 				break;
 			}
 		}
 	}
 
-	public static String getColor(int a, int b){
-		float fraction = 100F * a/b;
-		if(fraction > 75)
-			return "§a";
-		if(fraction > 25)
-			return "§e";
+	public static String getColor(int a, int b) {
+		float fraction = 100F * a / b;
+		if (fraction > 75) return "§a";
+		if (fraction > 25) return "§e";
 		return "§c";
 	}
 
-	// item mouseover text
 	@Override
 	public void addInformation(ItemStack stack, World worldIn, List<String> list, ITooltipFlag flagIn) {
-		Item ammo = BulletConfigSyncingUtil.pullConfig(mainConfig.config.get(getMagType(stack))).ammo;
+		BulletConfiguration bcfg = getCurrentMagConfig(stack);
+		Item ammo = bcfg != null ? bcfg.ammo : null;
 
-		if(mainConfig.ammoCap > 0){
+		if (mainConfig.ammoCap > 0) {
 			int mag = getMag(stack);
-			list.add("Ammo: "+ getColor(mag, mainConfig.ammoCap) + mag + " §2/ " + mainConfig.ammoCap);
+			list.add(I18nUtil.resolveKey("desc.gun.ammo") + " " + getColor(mag, mainConfig.ammoCap) + mag + " §2/ " + mainConfig.ammoCap);
+		} else {
+			list.add(I18nUtil.resolveKey("desc.gun.ammo") + " §6" + I18nUtil.resolveKey("desc.gun.belt"));
 		}
-		else{
-			list.add("Ammo: §6Belt");
+
+		if (ammo != null) {
+			list.add(I18nUtil.resolveKey("desc.gun.ammo_type") + " §e" + I18n.format(ammo.getTranslationKey() + ".name"));
 		}
 
-		list.add("Ammo Type: §e" + I18n.format(ammo.getTranslationKey() + ".name"));
+		int dura = Math.max(0, mainConfig.durability - getItemWear(stack));
+		list.add(I18nUtil.resolveKey("desc.gun.durability") + " " + getColor(dura, mainConfig.durability) + dura + " §2/ " + mainConfig.durability);
 
-		int dura = mainConfig.durability - getItemWear(stack);
-
-		if(dura < 0)
-			dura = 0;
-
-		list.add("Durability: " + getColor(dura, mainConfig.durability) + dura + " §2/ " + mainConfig.durability);
-
-		// if(MainRegistry.enableDebugMode) {
 		list.add("");
-		list.add("Name: " + mainConfig.name);
-		list.add("Manufacturer: " + mainConfig.manufacturer);
-		// }
+		list.add(I18nUtil.resolveKey("desc.gun.name") + " " + mainConfig.name);
+		list.add(I18nUtil.resolveKey("desc.gun.manufacturer") + " " + mainConfig.manufacturer);
 
-		if(!mainConfig.comment.isEmpty()) {
+		if (!mainConfig.comment.isEmpty()) {
 			list.add("");
-			for(String s : mainConfig.comment)
-				list.add("§6"+TextFormatting.ITALIC + s);
+			for (String s : mainConfig.comment) {
+				list.add("§6" + TextFormatting.ITALIC + s);
+			}
 		}
 
-		if(GeneralConfig.enableExtendedLogging) {
+		if (GeneralConfig.enableExtendedLogging) {
 			list.add("");
 			list.add("Type: " + getMagType(stack));
 			list.add("Is Reloading: " + getIsReloading(stack));
@@ -505,37 +458,42 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 			list.add("RoF Cooldown: " + getDelay(stack));
 		}
 	}
-
 	public static Item getBeltType(EntityPlayer player, ItemStack stack, boolean main) {
-		if(!(stack.getItem() instanceof ItemGunBase))
+		if (!(stack.getItem() instanceof ItemGunBase)) {
 			return null;
-		ItemGunBase gun = (ItemGunBase)stack.getItem();
+		}
+		ItemGunBase gun = (ItemGunBase) stack.getItem();
 		GunConfiguration guncfg = main ? gun.mainConfig : (gun.altConfig != null ? gun.altConfig : gun.mainConfig);
-		Item ammo = BulletConfigSyncingUtil.pullConfig(guncfg.config.get(0)).ammo;
+		if (guncfg.config.isEmpty()) {
+			return null;
+		}
+		BulletConfiguration first = BulletConfigSyncingUtil.pullConfig(guncfg.config.get(0));
+		Item ammo = first != null ? first.ammo : null;
 
-		for(Integer config : guncfg.config) {
-			
+		for (Integer config : guncfg.config) {
 			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
-			
-			if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
+			if (cfg != null && Library.hasInventoryItem(player.inventory, cfg.ammo)) {
 				ammo = cfg.ammo;
 				break;
 			}
 		}
-		
+
 		return ammo;
 	}
 
 	public static BulletConfiguration getBeltCfg(EntityPlayer player, ItemStack stack, boolean main) {
-		ItemGunBase gun = (ItemGunBase)stack.getItem();
+		if (!(stack.getItem() instanceof ItemGunBase)) {
+			return null;
+		}
+		ItemGunBase gun = (ItemGunBase) stack.getItem();
 		GunConfiguration guncfg = main ? gun.mainConfig : (gun.altConfig != null ? gun.altConfig : gun.mainConfig);
-		getBeltType(player, stack, main);
+		if (guncfg.config.isEmpty()) {
+			return null;
+		}
 
-		for(Integer config : guncfg.config) {
-			
+		for (Integer config : guncfg.config) {
 			BulletConfiguration cfg = BulletConfigSyncingUtil.pullConfig(config);
-			
-			if(Library.hasInventoryItem(player.inventory, cfg.ammo)) {
+			if (cfg != null && Library.hasInventoryItem(player.inventory, cfg.ammo)) {
 				return cfg;
 			}
 		}
@@ -543,59 +501,50 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return BulletConfigSyncingUtil.pullConfig(guncfg.config.get(0));
 	}
 
-	// returns ammo capacity of belt-weapons for current ammo
 	public static int getBeltSize(EntityPlayer player, Item ammo) {
-
-		int amount = 0;
-
-		for(ItemStack stack : player.inventory.mainInventory) {
-			if(stack != null && stack.getItem() == ammo)
-				amount += stack.getCount();
+		if (ammo == null) {
+			return 0;
 		}
-
+		int amount = 0;
+		for (ItemStack stack : player.inventory.mainInventory) {
+			if (stack != null && stack.getItem() == ammo) {
+				amount += stack.getCount();
+			}
+		}
 		return amount;
 	}
 
-	// reduces ammo count for mag and belt-based weapons, should be called AFTER
-	// firing
 	public void useUpAmmo(EntityPlayer player, ItemStack stack, boolean main) {
-
-		if(!main && altConfig == null)
+		if (!main && altConfig == null) {
 			return;
-		
-		GunConfiguration config = mainConfig;
-		
-		if(!main)
-			config = altConfig;
-		
-		if(config.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0)
-			return;
+		}
 
-		if(config.reloadType != GunConfiguration.RELOAD_NONE) {
+		GunConfiguration config = main ? mainConfig : altConfig;
+		if (config.allowsInfinity && EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0) {
+			return;
+		}
+
+		if (config.reloadType != GunConfiguration.RELOAD_NONE) {
 			setMag(stack, getMag(stack) - 1);
 		} else {
 			Library.consumeInventoryItem(player.inventory, getBeltType(player, stack, main));
 		}
 	}
-	
-	@SideOnly(Side.CLIENT)
-	public void onFireClient(ItemStack stack, EntityPlayer player, boolean shouldDoThirdPerson){
-	}
-	
-	@SideOnly(Side.CLIENT)
-	public void playerWorldRender(EntityPlayer player, RenderWorldLastEvent e, EnumHand hand){
-	}
 
-	/// sets reload cycle to config defult ///
+	@SideOnly(Side.CLIENT)
+	public void onFireClient(ItemStack stack, EntityPlayer player, boolean shouldDoThirdPerson) { }
+
+	@SideOnly(Side.CLIENT)
+	public void playerWorldRender(EntityPlayer player, RenderWorldLastEvent e, EnumHand hand) { }
+
 	public void resetReloadCycle(ItemStack stack) {
 		writeNBT(stack, "reload", getReloadDuration(stack));
 	}
 
-	public int getReloadDuration(ItemStack stack){
+	public int getReloadDuration(ItemStack stack) {
 		return ((ItemGunBase) stack.getItem()).mainConfig.reloadDuration;
 	}
-	
-	/// if reloading routine is active ///
+
 	public static void setIsReloading(ItemStack stack, boolean b) {
 		writeNBT(stack, "isReloading", b ? 1 : 0);
 	}
@@ -604,7 +553,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "isReloading") == 1;
 	}
 
-	/// if left mouse button is down ///
 	public static void setIsMouseDown(ItemStack stack, boolean b) {
 		writeNBT(stack, "isMouseDown", b ? 1 : 0);
 	}
@@ -613,7 +561,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "isMouseDown") == 1;
 	}
 
-	/// if alt mouse button is down ///
 	public static void setIsAltDown(ItemStack stack, boolean b) {
 		writeNBT(stack, "isAltDown", b ? 1 : 0);
 	}
@@ -622,7 +569,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "isAltDown") == 1;
 	}
 
-	/// RoF cooldown ///
 	public static void setDelay(ItemStack stack, int i) {
 		writeNBT(stack, "dlay", i);
 	}
@@ -631,7 +577,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "dlay");
 	}
 
-	/// Gun wear ///
 	public static void setItemWear(ItemStack stack, int i) {
 		writeNBT(stack, "wear", i);
 	}
@@ -640,7 +585,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "wear");
 	}
 
-	/// R/W cycle animation timer ///
 	public static void setCycleAnim(ItemStack stack, int i) {
 		writeNBT(stack, "cycle", i);
 	}
@@ -649,7 +593,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "cycle");
 	}
 
-	/// R/W reload animation timer ///
 	public static void setReloadCycle(ItemStack stack, int i) {
 		writeNBT(stack, "reload", i);
 	}
@@ -658,7 +601,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "reload");
 	}
 
-	/// magazine capacity ///
 	public static void setMag(ItemStack stack, int i) {
 		writeNBT(stack, "magazine", i);
 	}
@@ -667,7 +609,6 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "magazine");
 	}
 
-	/// magazine type (int specified by index in bullet config list) ///
 	public static void setMagType(ItemStack stack, int i) {
 		writeNBT(stack, "magazineType", i);
 	}
@@ -676,20 +617,17 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 		return readNBT(stack, "magazineType");
 	}
 
-	/// NBT utility ///
 	protected static void writeNBT(ItemStack stack, String key, int value) {
-
-		if(!stack.hasTagCompound())
+		if (!stack.hasTagCompound()) {
 			stack.setTagCompound(new NBTTagCompound());
-
+		}
 		stack.getTagCompound().setInteger(key, value);
 	}
 
 	public static int readNBT(ItemStack stack, String key) {
-
-		if(!stack.hasTagCompound())
+		if (!stack.hasTagCompound()) {
 			return 0;
-
+		}
 		return stack.getTagCompound().getInteger(key);
 	}
 
@@ -697,62 +635,68 @@ public class ItemGunBase extends Item implements IHoldableWeapon, IItemHUD {
 	public Crosshair getCrosshair() {
 		return mainConfig.crosshair;
 	}
-	
+
 	@SideOnly(Side.CLIENT)
-	public void startAnim(EntityPlayer player, ItemStack stack, int slot, AnimType type){
+	public void startAnim(EntityPlayer player, ItemStack stack, int slot, AnimType type) {
 		GunConfiguration config = ((ItemGunBase) stack.getItem()).mainConfig;
 		BusAnimation animation = config.animations.get(type);
 
-		if(animation != null) {
+		if (animation != null) {
 			HbmAnimations.hotbar[slot] = new Animation(stack.getItem().getTranslationKey(), System.currentTimeMillis(), animation);
 		}
 	}
-	
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void renderHUD(Pre event, ElementType type, EntityPlayer player, ItemStack stack, EnumHand hand) {
-		ItemGunBase gun = ((ItemGunBase) player.getHeldItem(hand).getItem());
+		ItemStack held = player.getHeldItem(hand);
+		if (!(held.getItem() instanceof ItemGunBase)) {
+			return;
+		}
+		ItemGunBase gun = (ItemGunBase) held.getItem();
 		GunConfiguration gcfg = gun.mainConfig;
-		if(event.getType() == ElementType.HOTBAR){
-			BulletConfiguration bcfg = BulletConfigSyncingUtil.pullConfig(gun.mainConfig.config.get(ItemGunBase.getMagType(player.getHeldItem(hand))));
-	
+
+		if (event.getType() == ElementType.HOTBAR) {
+			BulletConfiguration bcfg = gun.getCurrentMagConfig(held);
+			if (bcfg == null) {
+				return;
+			}
+
 			Item ammo = bcfg.ammo;
-			int count = ItemGunBase.getMag(player.getHeldItem(hand));
+			int count = ItemGunBase.getMag(held);
 			int max = gcfg.ammoCap;
 			boolean showammo = gcfg.showAmmo;
-	
-			if(gcfg.reloadType == GunConfiguration.RELOAD_NONE) {
-				ammo = ItemGunBase.getBeltType(player, player.getHeldItem(hand), true);
+
+			if (gcfg.reloadType == GunConfiguration.RELOAD_NONE) {
+				ammo = ItemGunBase.getBeltType(player, held, true);
 				count = ItemGunBase.getBeltSize(player, ammo);
 				max = -1;
 			}
-	
-			int dura = ItemGunBase.getItemWear(player.getHeldItem(hand)) * 50 / gcfg.durability;
-	
+
+			int dura = gcfg.durability > 0 ? (ItemGunBase.getItemWear(held) * 50 / gcfg.durability) : 0;
+
 			RenderScreenOverlay.renderAmmo(event.getResolution(), Minecraft.getMinecraft().ingameGUI, ammo, count, max, dura, hand, showammo);
-	
-			if(gun.altConfig != null && gun.altConfig.reloadType == GunConfiguration.RELOAD_NONE) {
+
+			if (gun.altConfig != null && gun.altConfig.reloadType == GunConfiguration.RELOAD_NONE) {
 				Item oldAmmo = ammo;
-				ammo = ItemGunBase.getBeltType(player, player.getHeldItem(hand), false);
-	
-				if(ammo != oldAmmo) {
+				ammo = ItemGunBase.getBeltType(player, held, false);
+
+				if (ammo != oldAmmo) {
 					count = ItemGunBase.getBeltSize(player, ammo);
 					RenderScreenOverlay.renderAmmoAlt(event.getResolution(), Minecraft.getMinecraft().ingameGUI, ammo, count, hand);
 				}
 			}
 		}
-		if(event.getType() == ElementType.CROSSHAIRS && GeneralConfig.enableCrosshairs && !(hand == EnumHand.OFF_HAND && player.getHeldItem(EnumHand.MAIN_HAND).getItem() instanceof IHoldableWeapon)){
-		
+
+		if (event.getType() == ElementType.CROSSHAIRS && GeneralConfig.enableCrosshairs && !(hand == EnumHand.OFF_HAND && player.getHeldItem(EnumHand.MAIN_HAND).getItem() instanceof IHoldableWeapon)) {
 			event.setCanceled(true);
-			if(((IHoldableWeapon) player.getHeldItem(hand).getItem()).hasCustomHudElement()){
-				((IHoldableWeapon) player.getHeldItem(hand).getItem()).renderHud(event.getResolution(), Minecraft.getMinecraft().ingameGUI, player.getHeldItemMainhand(), event.getPartialTicks());
+			if (gun.hasCustomHudElement()) {
+				gun.renderHud(event.getResolution(), Minecraft.getMinecraft().ingameGUI, player.getHeldItemMainhand(), event.getPartialTicks());
+			} else if (!(gcfg.hasSights && player.isSneaking())) {
+				RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, gun.getCrosshair());
 			} else {
-				if(!(gcfg.hasSights && player.isSneaking()))
-					RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, ((IHoldableWeapon) player.getHeldItem(hand).getItem()).getCrosshair());
-				else
-					RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, Crosshair.NONE);
+				RenderScreenOverlay.renderCustomCrosshairs(event.getResolution(), Minecraft.getMinecraft().ingameGUI, Crosshair.NONE);
 			}
 		}
-		
 	}
 }

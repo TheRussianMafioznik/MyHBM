@@ -65,13 +65,13 @@ public class ItemFluidIDPacket implements IMessage {
 				EnumHand hand = hasMain ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
 				ItemStack target = hasMain ? main : off;
 				NBTTagCompound incomingTag = m.stack.getTagCompound();
-				if (incomingTag != null && incomingTag.hasKey("fluidType")) {
+				if (incomingTag != null && incomingTag.hasKey("fluidtype")) {
 					NBTTagCompound targetTag = target.getTagCompound();
 					if (targetTag == null) {
 						targetTag = new NBTTagCompound();
 						target.setTagCompound(targetTag);
 					}
-					targetTag.setString("fluidType", incomingTag.getString("fluidType"));
+					targetTag.setString("fluidtype", incomingTag.getString("fluidtype"));
 					p.setHeldItem(hand, target);
 				}
 			});

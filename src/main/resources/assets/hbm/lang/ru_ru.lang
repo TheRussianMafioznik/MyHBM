@@ -5663,3 +5663,5 @@ desc.gun.ammo_type=Тип патронов:
 desc.gun.durability=Прочность:
 desc.gun.name=Название:
 desc.gun.manufacturer=Производитель:
+chat.health_restored=Ваше здоровье было восстановлено!
+chat.optifine_warning=Обнаружен OptiFine — возможны проблемы совместимости. Подробности в логе.

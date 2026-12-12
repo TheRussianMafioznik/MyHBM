@@ -333,9 +333,8 @@ final class InternalUnsafeWrapper extends AbstractUnsafe {
         } catch (Throwable t) {
             throw new ExceptionInInitializerError(t);
         }
-    }// @formatter:on
+    }
 
-    @SuppressWarnings("unchecked")
     private static <E extends Throwable> RuntimeException sneakyThrow(Throwable t) throws E {
         throw (E) t;
     }

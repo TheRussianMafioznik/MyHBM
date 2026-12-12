@@ -3,9 +3,9 @@ package com.hbm.potion;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.bomb.BlockTaint;
 import com.hbm.capability.HbmLivingCapability;
-import com.hbm.config.GeneralConfig;
-import com.hbm.config.PotionConfig;
+import com.hbm.capability.HbmLivingCapability.IEntityHbmProps;
 import com.hbm.config.CompatibilityConfig;
+import com.hbm.config.GeneralConfig;
 import com.hbm.entity.mob.EntityTaintedCreeper;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.lib.HBMSoundHandler;
@@ -29,7 +29,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class HbmPotion extends Potion {
-	
+
+	private static final ResourceLocation POTION_ICONS = new ResourceLocation(RefStrings.MODID, "textures/gui/potions.png");
+
 	public static HbmPotion taint;
 	public static HbmPotion radiation;
 	public static HbmPotion bang;
@@ -41,8 +43,8 @@ public class HbmPotion extends Potion {
 	public static HbmPotion phosphorus;
 	public static HbmPotion stability;
 	public static HbmPotion potionsickness;
-	
-	public HbmPotion(boolean isBad, int color, String name, int x, int y){
+
+	public HbmPotion(boolean isBad, int color, String name, int x, int y) {
 		super(isBad, color);
 		this.setPotionName(name);
 		this.setRegistryName(RefStrings.MODID, name);
@@ -64,108 +66,82 @@ public class HbmPotion extends Potion {
 	}
 
 	public static HbmPotion registerPotion(boolean isBad, int color, String name, int x, int y) {
-		
 		HbmPotion effect = new HbmPotion(isBad, color, name, x, y);
 		ForgeRegistries.POTIONS.register(effect);
-		
 		return effect;
 	}
-	
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public int getStatusIconIndex() {
-		ResourceLocation loc = new ResourceLocation(RefStrings.MODID, "textures/gui/potions.png");
-		Minecraft.getMinecraft().renderEngine.bindTexture(loc);
+		Minecraft.getMinecraft().renderEngine.bindTexture(POTION_ICONS);
 		return super.getStatusIconIndex();
 	}
 
+	@Override
 	public void performEffect(EntityLivingBase entity, int level) {
-
-		if(this == taint) {
-			if(!(entity instanceof EntityTaintedCreeper) && entity.world.rand.nextInt(80) == 0)
+		if (this == taint) {
+			if (!(entity instanceof EntityTaintedCreeper) && entity.world.rand.nextInt(80) == 0) {
 				entity.attackEntityFrom(ModDamageSource.taint, (level + 1));
-			
-			if(GeneralConfig.enableHardcoreTaint && !entity.world.isRemote && CompatibilityConfig.isWarDim(entity.world)) {
-				
-				int x = (int)(entity.posX - 1);
-				int y = (int)entity.posY;
-				int z = (int)(entity.posZ);
-				BlockPos pos = new BlockPos(x, y, z);
-				
-				if(entity.world.getBlockState(pos).getBlock()
-						.isReplaceable(entity.world, pos) && 
-						BlockTaint.hasPosNeightbour(entity.world, pos)) {
-					
+			}
+
+			if (GeneralConfig.enableHardcoreTaint && !entity.world.isRemote && CompatibilityConfig.isWarDim(entity.world)) {
+				BlockPos pos = new BlockPos((int) (entity.posX - 1), (int) entity.posY, (int) entity.posZ);
+				if (entity.world.isBlockLoaded(pos)
+						&& entity.world.getBlockState(pos).getBlock().isReplaceable(entity.world, pos)
+						&& BlockTaint.hasPosNeightbour(entity.world, pos)) {
 					entity.world.setBlockState(pos, ModBlocks.taint.getBlockState().getBaseState().withProperty(BlockTaint.TEXTURE, 14), 2);
 				}
-			} 
-		}
-		if(this == radiation) {
-			ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, (float)(level + 1F) * 0.05F);
-		}
-		if(this == radaway) {
-			if(entity.hasCapability(HbmLivingCapability.EntityHbmPropsProvider.ENT_HBM_PROPS_CAP, null))
-				entity.getCapability(HbmLivingCapability.EntityHbmPropsProvider.ENT_HBM_PROPS_CAP, null).decreaseRads((level+1)*0.05F);
-		}
-		if(this == bang) {
-			if(CompatibilityConfig.isWarDim(entity.world)){
-				entity.attackEntityFrom(ModDamageSource.bang, 10000*(level+1));
-
-				if (!(entity instanceof EntityPlayer)){
+			}
+		} else if (this == radiation) {
+			ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, (level + 1F) * 0.05F);
+		} else if (this == radaway) {
+			IEntityHbmProps props = entity.getCapability(HbmLivingCapability.EntityHbmPropsProvider.ENT_HBM_PROPS_CAP, null);
+			if (props != null) {
+				props.decreaseRads((level + 1) * 0.05F);
+			}
+		} else if (this == bang) {
+			if (CompatibilityConfig.isWarDim(entity.world)) {
+				entity.attackEntityFrom(ModDamageSource.bang, 10000 * (level + 1));
+				if (!(entity instanceof EntityPlayer)) {
 					entity.onDeath(ModDamageSource.bang);
 					entity.setHealth(0);
 				}
 			}
 			entity.world.playSound(null, new BlockPos(entity), HBMSoundHandler.laserBang, SoundCategory.AMBIENT, 100.0F, 1.0F);
 			ExplosionLarge.spawnParticles(entity.world, entity.posX, entity.posY, entity.posZ, 10);
-		}
-		if(this == lead) {
-			
+		} else if (this == lead) {
 			entity.attackEntityFrom(ModDamageSource.lead, (level + 1));
-		}
-		if(this == telekinesis) {
-			
-			int remaining = entity.getActivePotionEffect(this).getDuration();
-			
-			if(remaining > 1) {
-				entity.motionX = entity.motionX+(entity.getRNG().nextFloat()-0.5)*(level+1)*0.5;
-				entity.motionY = entity.motionY+(entity.getRNG().nextFloat()-0.5)*(level+1)*0.5;
-				entity.motionZ = entity.motionZ+(entity.getRNG().nextFloat()-0.5)*(level+1)*0.5;
+		} else if (this == telekinesis) {
+			PotionEffect active = entity.getActivePotionEffect(this);
+			if (active != null && active.getDuration() > 1) {
+				entity.motionX += (entity.getRNG().nextFloat() - 0.5) * (level + 1) * 0.5;
+				entity.motionY += (entity.getRNG().nextFloat() - 0.5) * (level + 1) * 0.5;
+				entity.motionZ += (entity.getRNG().nextFloat() - 0.5) * (level + 1) * 0.5;
 			}
-		}
-		if(this == phosphorus && !entity.world.isRemote && CompatibilityConfig.isWarDim(entity.world)) {
-			
-			entity.setFire(level+1);
-		}
-
-		if(this == potionsickness && !entity.world.isRemote) {
-			
-			if(entity.world.rand.nextInt(128) == 0){
-				entity.addPotionEffect(new PotionEffect(MobEffects.NAUSEA, 8*20, 0));
+		} else if (this == phosphorus && !entity.world.isRemote && CompatibilityConfig.isWarDim(entity.world)) {
+			entity.setFire(level + 1);
+		} else if (this == potionsickness && !entity.world.isRemote) {
+			if (entity.world.rand.nextInt(128) == 0) {
+				entity.addPotionEffect(new PotionEffect(MobEffects.NAUSEA, 8 * 20, 0));
 			}
 		}
 	}
 
+	@Override
 	public boolean isReady(int par1, int par2) {
-
-		if(this == taint || this == potionsickness) {
-
-	        return par1 % 2 == 0;
+		if (this == taint || this == potionsickness) {
+			return par1 % 2 == 0;
 		}
-		if(this == radiation || this == radaway || this == telekinesis || this == phosphorus) {
-			
+		if (this == radiation || this == radaway || this == telekinesis || this == phosphorus) {
 			return true;
 		}
-		if(this == bang) {
-
-			return par1 <= 10;
+		if (this == bang) {
+			return 10 >= par1;
 		}
-		if(this == lead) {
-
-			int k = 60;
-	        return k > 0 ? par1 % k == 0 : true;
+		if (this == lead) {
+			return par1 % 60 == 0;
 		}
-		
 		return false;
 	}
 }

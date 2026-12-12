@@ -110,7 +110,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.loot.LootContext;
@@ -398,7 +397,7 @@ public class ModEventHandler {
 		}
 	}
 
-	private static final Set<String> hashes = new HashSet();
+	private static final Set<String> hashes = new HashSet<>();
 	
 	static {
 		hashes.add("41de5c372b0589bbdb80571e87efa95ea9e34b0d74c6005b8eab495b7afd9994");
@@ -677,7 +676,7 @@ public class ModEventHandler {
 			/// GHOST FIX START ///
 
 			if(!Float.isFinite(player.getHealth()) || !Float.isFinite(player.getAbsorptionAmount())) {
-				player.sendMessage(new TextComponentString("Your health has been restored!"));
+				player.sendMessage(new TextComponentTranslation("chat.health_restored"));
 				player.world.playSound(null, player.posX, player.posY, player.posZ, HBMSoundHandler.syringeUse, SoundCategory.PLAYERS, 1.0F, 1.0F);
 				player.setHealth(player.getMaxHealth());
 				player.setAbsorptionAmount(0);
@@ -893,23 +892,28 @@ public class ModEventHandler {
 		if(event.isCancelable() && event.isCanceled())
 			return;
 		ArmorFSB.handleTick(event.getEntityLiving());
-		if(r_handInventory == null){
+			if (r_handInventory == null) {
 			r_handInventory = ReflectionHelper.findField(EntityLivingBase.class, "handInventory", "field_184630_bs");
+			r_handInventory.setAccessible(true);
 			r_armorArray = ReflectionHelper.findField(EntityLivingBase.class, "armorArray", "field_184631_bt");
+			r_armorArray.setAccessible(true);
 		}
 		NonNullList<ItemStack> handInventory = null;
 		NonNullList<ItemStack> armorArray = null;
 		try {
 			handInventory = (NonNullList<ItemStack>) r_handInventory.get(event.getEntityLiving());
 			armorArray = (NonNullList<ItemStack>) r_armorArray.get(event.getEntityLiving());
-			
-			if(event.getEntityLiving() instanceof EntityPlayer && event.getEntityLiving().getHeldItemMainhand().getItem() instanceof IEquipReceiver && !ItemStack.areItemsEqual(handInventory.get(0), event.getEntityLiving().getHeldItemMainhand())) {
-				((IEquipReceiver)event.getEntityLiving().getHeldItemMainhand().getItem()).onEquip((EntityPlayer) event.getEntityLiving(), EnumHand.MAIN_HAND);
+
+			if (event.getEntityLiving() instanceof EntityPlayer) {
+				EntityPlayer player = (EntityPlayer) event.getEntityLiving();
+				if (player.getHeldItemMainhand().getItem() instanceof IEquipReceiver && !ItemStack.areItemsEqual(handInventory.get(0), player.getHeldItemMainhand())) {
+					((IEquipReceiver) player.getHeldItemMainhand().getItem()).onEquip(player, EnumHand.MAIN_HAND);
+				}
+				if (player.getHeldItemOffhand().getItem() instanceof IEquipReceiver && !ItemStack.areItemsEqual(handInventory.get(1), player.getHeldItemOffhand())) {
+					((IEquipReceiver) player.getHeldItemOffhand().getItem()).onEquip(player, EnumHand.OFF_HAND);
+				}
 			}
-			if(event.getEntityLiving() instanceof EntityPlayer && event.getEntityLiving().getHeldItemOffhand().getItem() instanceof IEquipReceiver && !ItemStack.areItemsEqual(handInventory.get(0), event.getEntityLiving().getHeldItemOffhand())) {
-				((IEquipReceiver)event.getEntityLiving().getHeldItemOffhand().getItem()).onEquip((EntityPlayer) event.getEntityLiving(), EnumHand.OFF_HAND);
-			}
-		} catch(Exception e) { }
+		} catch (Exception e) { }
 		
 		for(int i = 2; i < 6; i++) {
 			
@@ -1006,8 +1010,7 @@ public class ModEventHandler {
 			}
 
 			if(HTTPHandler.optifine){
-				e.player.sendMessage(new TextComponentString("Optifine detected, may cause compatibility issues. Check log for details."));
-			}
+				e.player.sendMessage(new TextComponentTranslation("chat.optifine_warning"));			}
 			if(GeneralConfig.duckButton){
 				if(e.player instanceof EntityPlayerMP && !e.player.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG).getBoolean("hasDucked")){
 	        		PacketDispatcher.sendTo(new PlayerInformPacket("chat.duck"), (EntityPlayerMP)e.player);
@@ -1167,8 +1170,6 @@ public class ModEventHandler {
 		System.out.println("Memory usage after: " + mem);
 	}
 
-	// TODO should probably use these.
-
 	@SubscribeEvent
 	public void onItemRegister(RegistryEvent.Register<Item> evt) {
 	}
@@ -1179,14 +1180,5 @@ public class ModEventHandler {
 
 	@SubscribeEvent
 	public void onRecipeRegister(RegistryEvent.Register<IRecipe> evt) {
-		IRecipe[] recipes = new IRecipe[12];
-		IRecipe recipe = null;
-		doesArrayContain(recipes, recipe);
 	}
-
-	public static boolean doesArrayContain(Object[] array, Object objectCheck){
-		System.out.println("On Recipe Register");
-		return false;
-	}
-	
 }

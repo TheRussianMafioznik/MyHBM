@@ -5413,3 +5413,5 @@ desc.gun.ammo_type=Ammo Type:
 desc.gun.durability=Durability:
 desc.gun.name=Name:
 desc.gun.manufacturer=Manufacturer:
+chat.health_restored=Your health has been restored!
+chat.optifine_warning=Optifine detected, may cause compatibility issues. Check log for details.

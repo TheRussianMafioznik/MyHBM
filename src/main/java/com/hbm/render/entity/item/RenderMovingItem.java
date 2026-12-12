@@ -18,28 +18,30 @@ import net.minecraftforge.fml.client.registry.IRenderFactory;
 
 public class RenderMovingItem extends Render<EntityMovingItem> {
 
-	public static final IRenderFactory<EntityMovingItem> FACTORY = man -> new RenderMovingItem(man);
-	
+	public static final IRenderFactory<EntityMovingItem> FACTORY = RenderMovingItem::new;
+
 	protected RenderMovingItem(RenderManager renderManager) {
 		super(renderManager);
 	}
 
 	@Override
 	public void doRender(EntityMovingItem item, double x, double y, double z, float f1, float f2) {
+		ItemStack stack = item.getItemStack();
+		if (stack.isEmpty()) {
+			return;
+		}
 
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
-
-		ItemStack stack = item.getItemStack();
 		GL11.glScaled(0.5, 0.5, 0.5);
-		if(!(stack.getItem() instanceof ItemBlock)) {
+		if (!(stack.getItem() instanceof ItemBlock)) {
 			GL11.glRotatef(90F, 1.0F, 0.0F, 0.0F);
 			GL11.glTranslated(0.0, 0, -0.03);
 		} else {
 			GL11.glTranslated(0, 0.25, 0);
 		}
 
-        IBakedModel model = Minecraft.getMinecraft().getRenderItem().getItemModelWithOverrides(stack, item.world, null);
+		IBakedModel model = Minecraft.getMinecraft().getRenderItem().getItemModelWithOverrides(stack, item.world, null);
 		model = ForgeHooksClient.handleCameraTransforms(model, TransformType.FIXED, false);
 		Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
 		Minecraft.getMinecraft().getRenderItem().renderItem(stack, model);
@@ -48,8 +50,7 @@ public class RenderMovingItem extends Render<EntityMovingItem> {
 	}
 
 	@Override
-	protected ResourceLocation getEntityTexture(EntityMovingItem p_110775_1_) {
+	protected ResourceLocation getEntityTexture(EntityMovingItem entity) {
 		return null;
 	}
-
 }
